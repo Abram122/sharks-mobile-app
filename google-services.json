@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "680620501363",
+    "project_id": "sharks-system",
+    "storage_bucket": "sharks-system.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:680620501363:android:56ad767c771b516f5f3d06",
+        "android_client_info": {
+          "package_name": "com.sharkssystem.photographer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcjSMaKytatPm6_Srkku0U4v1H8WgvJOc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
