@@ -1,220 +1,31 @@
-import { useState, useEffect, useMemo } from 'react';
-import {
-  View, Text, TextInput, ScrollView, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator, Modal, Platform, KeyboardAvoidingView,
-  Dimensions, useWindowDimensions, DeviceEventEmitter
-} from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, KeyboardAvoidingView, Dimensions, useWindowDimensions, DeviceEventEmitter } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ticketService, tripService, tourService, paymentMethodService, currencyService, hotelService } from '../../../src/services/services';
 import { addToQueue, updateQueueItem, cacheFormData, getCachedFormData, getCachedTickets, getQueue } from '../../../src/services/offlineStorage';
 import * as Network from 'expo-network';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
-import { 
-  ChevronLeft, MapPin, Building, ChevronDown, Check,
-  Clock, AlertCircle, DollarSign, Search, CalendarX, Plus,
-  Info, CheckCircle2, XCircle, HelpCircle, AlertTriangle, Edit
-} from 'lucide-react-native';
-import DrawerMenu from '../../../src/components/DrawerMenu';
-import { rs, rf, ri } from '../../../src/theme/responsive';
+import { MapPin, Building, Check, AlertCircle, DollarSign, Edit } from 'lucide-react-native';
+import SubHeader from '../../../src/components/SubHeader';
+import PremiumLoadingScreen from '../../../src/components/PremiumLoadingScreen';
+
+import {
+  Block, Label, DarkInput, DarkSelect, SearchableSelect,
+  TogglePill, CheckboxRight, CustomAlertModal, CustomConfirmModal,
+  ToastBanner, TimePickerModal
+} from '../../../src/components/TicketFormComponents';
+import { getCachedTicketStyles } from '../../../src/theme/ticketStyles';
 
 
 const { width } = Dimensions.get('window');
 const isMobile = width < 768;
 
-// --- Custom Components ---
-
-function Block({ children, style }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  return (
-    <View style={[styles.block, style]}>
-      {children}
-    </View>
-  );
-}
-
-function Label({ text, required }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  return (
-    <Text style={styles.label}>
-      {text}
-      {required && <Text style={{ color: THEME.danger }}> *</Text>}
-    </Text>
-  );
-}
-
-function DarkInput({ value, onChangeText, placeholder, icon: Icon, rightIcon: RightIcon, keyboardType = 'default', editable = true, style }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  return (
-    <View style={[styles.inputContainer, style, !editable && { opacity: 0.7 }]}>
-      {Icon && <Icon size={16} color={THEME.textMuted} style={styles.inputIconLeft} />}
-      <TextInput
-        style={[styles.input, Icon && { paddingLeft: 36 }, RightIcon && { paddingRight: 36 }]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={THEME.textMuted}
-        keyboardType={keyboardType}
-        editable={editable}
-      />
-      {RightIcon && <RightIcon size={16} color={THEME.textMuted} style={styles.inputIconRight} />}
-    </View>
-  );
-}
-
-function SearchableSelect({ label, value, options, onSelect, placeholder = 'Select...', icon: Icon }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  
-  const selectedOption = options.find(o => String(o.value) === String(value));
-  const filteredOptions = options.filter(opt => opt.label.toLowerCase().includes(search.toLowerCase()));
-
-  return (
-    <>
-      <TouchableOpacity style={styles.inputContainer} activeOpacity={0.7} onPress={() => { setSearch(''); setOpen(true); }}>
-        <ChevronDown size={16} color={THEME.textMuted} style={styles.inputIconLeft} />
-        <Text style={[styles.input, !selectedOption && { color: THEME.textMuted }, { paddingLeft: 36, paddingRight: Icon ? 36 : 12, textAlign: 'center', textAlignVertical: 'center', lineHeight: width >= 600 ? 48 : 44 }]}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </Text>
-        {Icon && <Icon size={16} color={THEME.textMuted} style={styles.inputIconRight} />}
-      </TouchableOpacity>
-
-      <Modal visible={open} transparent animationType="fade">
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
-          <View 
-            style={styles.modalContent} 
-            onStartShouldSetResponder={() => true}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Text style={styles.modalTitle}>{label}</Text>
-            
-            <View style={[styles.inputContainer, { marginBottom: 16 }]}>
-              <Search size={16} color={THEME.textMuted} style={styles.inputIconLeft} />
-              <TextInput
-                style={[styles.input, { paddingLeft: 36 }]}
-                placeholder="Search..."
-                placeholderTextColor={THEME.textMuted}
-                value={search}
-                onChangeText={setSearch}
-              />
-            </View>
-
-            <ScrollView style={{ maxHeight: 300 }}>
-              {filteredOptions.length === 0 ? (
-                <Text style={styles.noResults}>No results found</Text>
-              ) : (
-                filteredOptions.map(opt => {
-                  const isSelected = String(value) === String(opt.value);
-                  return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      style={[styles.optionBtn, isSelected && styles.optionBtnActive]}
-                      onPress={() => { onSelect(opt.value); setOpen(false); }}
-                    >
-                      {isSelected && <Check size={16} color={THEME.primary} />}
-                      <Text style={[styles.optionText, isSelected && styles.optionTextActive]}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })
-              )}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </>
-  );
-}
-
-function DarkSelect({ value, options, onSelect, placeholder = 'Select...', style }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  const [open, setOpen] = useState(false);
-  const selectedOption = options.find(o => String(o.value) === String(value));
-
-  return (
-    <>
-      <TouchableOpacity style={[styles.inputContainer, style]} activeOpacity={0.7} onPress={() => setOpen(true)}>
-        <ChevronDown size={16} color={THEME.textMuted} style={styles.inputIconLeft} />
-        <Text style={[styles.input, !selectedOption && { color: THEME.textMuted }, { paddingLeft: 36, paddingRight: 12, textAlign: 'center', textAlignVertical: 'center', lineHeight: width >= 600 ? 48 : 44 }]}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </Text>
-      </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade">
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
-          <View 
-            style={styles.modalContent}
-            onStartShouldSetResponder={() => true}
-          >
-            <ScrollView style={{ maxHeight: 250 }}>
-              {options.map(opt => {
-                const isSelected = String(value) === String(opt.value);
-                return (
-                  <TouchableOpacity
-                    key={opt.value}
-                    style={[styles.optionBtn, isSelected && styles.optionBtnActive]}
-                    onPress={() => { onSelect(opt.value); setOpen(false); }}
-                  >
-                    {isSelected && <Check size={16} color={THEME.primary} />}
-                    <Text style={[styles.optionText, isSelected && styles.optionTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </>
-  );
-}
-
-function TogglePill({ label, active, onPress }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  return (
-    <TouchableOpacity 
-      style={[styles.pillBtn, active && styles.pillBtnActive]} 
-      onPress={onPress}
-    >
-      <Text style={[styles.pillText, active && styles.pillTextActive]}>{label}</Text>
-      <View style={[styles.pillDot, active && styles.pillDotActive]} />
-    </TouchableOpacity>
-  );
-}
-
-function CheckboxRight({ label, checked, onPress }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
-  return (
-    <TouchableOpacity style={styles.checkboxContainer} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.checkboxBox, checked && styles.checkboxChecked]}>
-        {checked && <Check size={12} color={THEME.surface} />}
-      </View>
-      <Text style={styles.checkboxLabel}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 export default function EditTicketScreen() {
   const { id } = useLocalSearchParams();
   const { THEME, themeName, toggleTheme } = useTheme();
   const { width } = useWindowDimensions();
-  const styles = createStyles(THEME, width);
+  const styles = getCachedTicketStyles(THEME, width);
   const isTablet = width >= 600;
   const { user } = useAuth();
   
@@ -354,7 +165,9 @@ export default function EditTicketScreen() {
             await cacheFormData('hotels', loadedHotels);
           } catch (apiErr) {
             console.warn('[EditTicket] Online fetch failed, falling back to cache:', apiErr.message);
-            loadedTrips = Array.isArray(await getCachedFormData('trips')) ? await getCachedFormData('trips') : [];
+            const cachedTrips = await getCachedFormData('trips');
+            const todayDateStr = new Date().toLocaleDateString('en-CA');
+            loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => !t.tripDate || new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
             loadedTours = Array.isArray(await getCachedFormData('tours')) ? await getCachedFormData('tours') : [];
             loadedPms = Array.isArray(await getCachedFormData('paymentMethods')) ? await getCachedFormData('paymentMethods') : [];
             loadedRates = Array.isArray(await getCachedFormData('rates')) ? await getCachedFormData('rates') : [];
@@ -367,7 +180,9 @@ export default function EditTicketScreen() {
             setHotels(loadedHotels);
           }
         } else {
-          loadedTrips = Array.isArray(await getCachedFormData('trips')) ? await getCachedFormData('trips') : [];
+          const cachedTrips = await getCachedFormData('trips');
+          const todayDateStr = new Date().toLocaleDateString('en-CA');
+          loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => !t.tripDate || new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           loadedTours = Array.isArray(await getCachedFormData('tours')) ? await getCachedFormData('tours') : [];
           loadedPms = Array.isArray(await getCachedFormData('paymentMethods')) ? await getCachedFormData('paymentMethods') : [];
           loadedRates = Array.isArray(await getCachedFormData('rates')) ? await getCachedFormData('rates') : [];
@@ -593,33 +408,20 @@ export default function EditTicketScreen() {
     : (ticket ? `${ticket.boatName || ticket.trip?.boatId?.name || 'رحلة'}${ticket.tripTime ? ` - ${ticket.tripTime}` : ''}` : 'No trip assigned');
 
   if (fetching) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={THEME.primary} />
-      </View>
-    );
+    return <PremiumLoadingScreen subtitle="جاري استرجاع تفاصيل التذكرة..." />;
   }
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      
+      {/* STANDARDIZED SUB HEADER */}
+      <SubHeader
+        title="تعديل التذكرة"
+        subtitle="تعديل تفاصيل التذكرة وتحديثها"
+        icon={Edit}
+      />
+
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        
-        {/* HEADER */}
-        <View style={styles.headerContainer}>
-          <View style={styles.headerRow}>
-            <View style={styles.headerTitleContainer}>
-              <Edit color={THEME.primary} size={24} />
-              <Text style={styles.headerTitle}>تعديل التذكرة</Text>
-            </View>
-            <View style={styles.headerActions}>
-              <DrawerMenu />
-              <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={styles.backBtn}>
-                <ChevronLeft size={20} color={THEME.text} />
-              </TouchableOpacity>
-            </View>
-          </View>
-          <Text style={styles.headerSubtitle}>تعديل تفاصيل التذكرة وتحديثها</Text>
-        </View>
 
         {/* 1. TRIP SELECTION */}
         <Block style={{ borderColor: THEME.border, borderWidth: 1, backgroundColor: 'transparent' }}>
@@ -890,141 +692,20 @@ export default function EditTicketScreen() {
       </ScrollView>
 
       {/* CUSTOM ALERT MODAL */}
-      <Modal visible={alertConfig.visible} transparent animationType="fade">
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1} 
-          onPress={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
-        >
-          <View 
-            style={styles.alertContent} 
-            onStartShouldSetResponder={() => true}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <View style={[
-              styles.alertIconBg, 
-              alertConfig.icon === 'success' && { backgroundColor: '#10B9811a' },
-              alertConfig.icon === 'error' && { backgroundColor: '#EF44441a' },
-              alertConfig.icon === 'info' && { backgroundColor: '#3B82F61a' },
-              alertConfig.icon === 'warning' && { backgroundColor: '#F59E0B1a' },
-            ]}>
-              {alertConfig.icon === 'success' && <CheckCircle2 size={32} color="#10B981" />}
-              {alertConfig.icon === 'error' && <XCircle size={32} color="#EF4444" />}
-              {alertConfig.icon === 'info' && <CheckCircle2 size={32} color="#3B82F6" />}
-              {alertConfig.icon === 'warning' && <AlertTriangle size={32} color="#F59E0B" />}
-            </View>
-            
-            <Text style={styles.alertTitle}>
-              {alertConfig.title}
-            </Text>
-            
-            <Text style={styles.alertText}>
-              {alertConfig.text}
-            </Text>
-            
-            <TouchableOpacity 
-              style={[
-                styles.alertOkBtn,
-                alertConfig.icon === 'success' && { backgroundColor: '#10B981' },
-                alertConfig.icon === 'error' && { backgroundColor: '#EF4444' },
-                alertConfig.icon === 'info' && { backgroundColor: '#3B82F6' },
-                alertConfig.icon === 'warning' && { backgroundColor: '#F59E0B' },
-              ]} 
-              activeOpacity={0.8}
-              onPress={() => {
-                setAlertConfig(prev => ({ ...prev, visible: false }));
-                if (alertConfig.onOk) alertConfig.onOk();
-              }}
-            >
-              <Text style={styles.alertOkBtnText}>OK</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <CustomAlertModal
+        config={alertConfig}
+        onClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
+      />
 
       {/* CUSTOM CONFIRM MODAL */}
-      <Modal visible={confirmConfig.visible} transparent animationType="fade">
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1} 
-          onPress={() => {
-            setConfirmConfig(prev => ({ ...prev, visible: false }));
-            if (confirmConfig.onCancel) confirmConfig.onCancel();
-          }}
-        >
-          <View 
-            style={styles.confirmContent} 
-            onStartShouldSetResponder={() => true}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <View style={styles.confirmIconBg}>
-              <HelpCircle size={32} color={THEME.primary} />
-            </View>
-            
-            <Text style={styles.confirmTitle}>
-              {confirmConfig.title}
-            </Text>
-            
-            <Text style={styles.confirmText}>
-              {confirmConfig.text}
-            </Text>
-            
-            <View style={styles.confirmActions}>
-              <TouchableOpacity 
-                style={styles.confirmBtn} 
-                activeOpacity={0.8}
-                onPress={() => {
-                  setConfirmConfig(prev => ({ ...prev, visible: false }));
-                  if (confirmConfig.onConfirm) confirmConfig.onConfirm();
-                }}
-              >
-                <Text style={styles.confirmBtnText}>Yes, do it!</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={styles.cancelBtn} 
-                activeOpacity={0.8}
-                onPress={() => {
-                  setConfirmConfig(prev => ({ ...prev, visible: false }));
-                  if (confirmConfig.onCancel) confirmConfig.onCancel();
-                }}
-              >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <CustomConfirmModal
+        config={confirmConfig}
+        onClose={() => setConfirmConfig(prev => ({ ...prev, visible: false }))}
+      />
 
       {/* CUSTOM TOAST SYSTEM */}
-      {toast.visible && (
-        <View style={{
-          position: 'absolute',
-          top: Platform.OS === 'ios' ? 50 : 20,
-          left: 16,
-          right: 16,
-          backgroundColor: THEME.surface,
-          borderRadius: 8,
-          padding: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.15,
-          shadowRadius: 8,
-          elevation: 5,
-          borderLeftWidth: 5,
-          borderLeftColor: toast.type === 'success' ? '#10B981' : toast.type === 'error' ? '#EF4444' : toast.type === 'warning' ? '#F59E0B' : '#3B82F6',
-          zIndex: 9999,
-        }}>
-          {toast.type === 'success' && <CheckCircle2 size={20} color="#10B981" />}
-          {toast.type === 'error' && <XCircle size={20} color="#EF4444" />}
-          {toast.type === 'warning' && <AlertCircle size={20} color="#F59E0B" />}
-          {toast.type === 'info' && <Info size={20} color="#3B82F6" />}
-          <Text style={{ color: THEME.text, fontSize: 14, fontWeight: '600', flex: 1 }}>{toast.message}</Text>
-        </View>
-      )}
+      <ToastBanner toast={toast} />
+
       {timePickerOpen && (
         <TimePickerModal
           visible={timePickerOpen}
@@ -1036,335 +717,5 @@ export default function EditTicketScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-function TimePickerModal({ visible, onClose, onSelect, initialTime }) {
-  const { THEME } = useTheme();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= 600;
-  
-  let initialHour = '12';
-  let initialMinute = '00';
-  if (initialTime && initialTime.includes(':')) {
-    const parts = initialTime.split(':');
-    initialHour = parts[0].padStart(2, '0');
-    initialMinute = parts[1].padStart(2, '0');
-  }
-
-  const [selectedHour, setSelectedHour] = useState(initialHour);
-  const [selectedMinute, setSelectedMinute] = useState(initialMinute);
-
-  const hours = [
-    '08', '09', '10', '11', '12', '13',
-    '14', '15', '16', '17', '18', '19',
-    '20', '21', '22', '23', '00', '01'
-  ];
-  const minutes = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
-
-  return (
-    <Modal visible={visible} transparent animationType="fade">
-      <TouchableOpacity 
-        style={{
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.6)',
-          justifyContent: 'center',
-          alignItems: 'center',
-          padding: 16
-        }} 
-        activeOpacity={1} 
-        onPress={onClose}
-      >
-        <View 
-          style={{
-            width: isTablet ? 500 : '100%',
-            backgroundColor: THEME.surface,
-            borderRadius: 16,
-            borderWidth: 1,
-            borderColor: THEME.border,
-            padding: 20,
-            maxHeight: '90%'
-          }} 
-          onStartShouldSetResponder={() => true}
-        >
-          <Text style={{
-            fontSize: rf(18),
-            fontWeight: '900',
-            color: THEME.text,
-            textAlign: 'center',
-            marginBottom: 16
-          }}>اختر وقت التسليم</Text>
-          
-          <Text style={{ color: THEME.textMuted, fontSize: rf(12), fontWeight: '700', marginBottom: 8, textAlign: 'right' }}>الساعة</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 16 }}>
-            {hours.map(h => (
-              <TouchableOpacity
-                key={h}
-                style={{
-                  width: (isTablet ? 460 : width - 72) / 6 - 6,
-                  height: 38,
-                  backgroundColor: selectedHour === h ? THEME.primary : THEME.bg,
-                  borderWidth: 1,
-                  borderColor: selectedHour === h ? THEME.primary : THEME.border,
-                  borderRadius: 8,
-                  justifyContent: 'center',
-                  alignItems: 'center'
-                }}
-                onPress={() => setSelectedHour(h)}
-              >
-                <Text style={{ color: selectedHour === h ? '#fff' : THEME.text, fontWeight: '700', fontSize: rf(12) }}>{h}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={{ color: THEME.textMuted, fontSize: rf(12), fontWeight: '700', marginBottom: 8, textAlign: 'right' }}>الدقيقة</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 24 }}>
-            {minutes.map(m => (
-              <TouchableOpacity
-                key={m}
-                style={{
-                  width: (isTablet ? 460 : width - 72) / 4 - 6,
-                  height: 38,
-                  backgroundColor: selectedMinute === m ? THEME.primary : THEME.bg,
-                  borderWidth: 1,
-                  borderColor: selectedMinute === m ? THEME.primary : THEME.border,
-                  borderRadius: 8,
-                  justifyContent: 'center',
-                  alignItems: 'center'
-                }}
-                onPress={() => setSelectedMinute(m)}
-              >
-                <Text style={{ color: selectedMinute === m ? '#fff' : THEME.text, fontWeight: '700', fontSize: rf(12) }}>{m}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <TouchableOpacity
-              style={{
-                flex: 1,
-                height: 44,
-                backgroundColor: THEME.primary,
-                borderRadius: 8,
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}
-              onPress={() => {
-                onSelect(`${selectedHour}:${selectedMinute}`);
-                onClose();
-              }}
-            >
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: rf(14) }}>تأكيد</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={{
-                flex: 1,
-                height: 44,
-                backgroundColor: THEME.surface,
-                borderWidth: 1,
-                borderColor: THEME.border,
-                borderRadius: 8,
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}
-              onPress={onClose}
-            >
-              <Text style={{ color: THEME.text, fontWeight: '800', fontSize: rf(14) }}>إلغاء</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </TouchableOpacity>
-    </Modal>
-  );
-}
-
-const createStyles = (THEME, screenWidth = 390) => {
-  const isTablet = screenWidth >= 600;
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: THEME.bg },
-    scrollContent: { padding: rs(16), paddingBottom: rs(60) },
-
-    headerContainer: { paddingHorizontal: rs(16), paddingVertical: rs(12), borderBottomWidth: 1, borderBottomColor: THEME.border, backgroundColor: THEME.surface },
-    headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    headerTitleContainer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    headerTitle: { fontSize: isTablet ? rf(20) : rf(18), fontWeight: '900', color: THEME.text },
-    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    headerSubtitle: { fontSize: rf(12), color: THEME.textMuted, fontWeight: '500', marginTop: rs(4) },
-    backBtn: {
-      width: rs(36), height: rs(36), borderRadius: rs(8),
-      backgroundColor: THEME.surface,
-      borderWidth: 1, borderColor: THEME.border,
-      justifyContent: 'center', alignItems: 'center',
-    },
-    stepPill: {
-      flexDirection: 'row', alignItems: 'center', gap: rs(6),
-      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-      borderWidth: 1, borderColor: 'rgba(59, 130, 246, 0.2)',
-      paddingHorizontal: rs(12), paddingVertical: rs(6),
-      borderRadius: rs(20),
-      alignSelf: 'flex-start',
-    },
-    stepPillText: { color: THEME.primary, fontSize: rf(10), fontWeight: '700' },
-
-    block: {
-      backgroundColor: THEME.surface,
-      borderRadius: rs(12),
-      borderWidth: 1,
-      borderColor: THEME.border,
-      padding: rs(16),
-      marginBottom: rs(16),
-    },
-    gridRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', width: '100%' },
-    gridCol: {},
-
-    label: {
-      fontSize: isTablet ? rf(12) : rf(10), fontWeight: '800',
-      color: THEME.textMuted,
-      textTransform: 'uppercase',
-      marginBottom: rs(6),
-      textAlign: 'left',
-    },
-
-    inputContainer: {
-      backgroundColor: THEME.bg,
-      borderWidth: 1, borderColor: THEME.border,
-      borderRadius: rs(8),
-      height: isTablet ? rs(52) : rs(46),
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    input: {
-      flex: 1,
-      height: '100%',
-      paddingVertical: 0,
-      color: THEME.text,
-      fontSize: isTablet ? rf(15) : rf(14),
-      paddingHorizontal: rs(12),
-      textAlign: 'left',
-    },
-    inputIconLeft: { position: 'absolute', left: rs(12), zIndex: 1 },
-    inputIconRight: { position: 'absolute', right: rs(12), zIndex: 1 },
-
-    dateToggle: {
-      flexDirection: 'row',
-      backgroundColor: THEME.bg,
-      borderWidth: 1, borderColor: THEME.border,
-      borderRadius: rs(8),
-      height: isTablet ? rs(52) : rs(46),
-      padding: rs(4),
-    },
-    dateBtn: {
-      flex: 1, justifyContent: 'center', alignItems: 'center', borderRadius: rs(6),
-    },
-    dateBtnActive: { backgroundColor: THEME.border },
-    dateText: { color: THEME.textMuted, fontSize: isTablet ? rf(14) : rf(13), fontWeight: '600' },
-    dateTextActive: { color: THEME.primary },
-
-    pillsRow: { flexDirection: 'row', gap: rs(8), flexWrap: 'wrap' },
-    pillBtn: {
-      flexDirection: 'row', alignItems: 'center', gap: rs(6),
-      backgroundColor: THEME.bg,
-      borderWidth: 1, borderColor: THEME.border,
-      paddingHorizontal: rs(12), paddingVertical: rs(6),
-      borderRadius: rs(16),
-      marginBottom: rs(4),
-    },
-    pillBtnActive: { borderColor: THEME.primary },
-    pillText: { color: THEME.textMuted, fontSize: rf(10), fontWeight: '800' },
-    pillTextActive: { color: THEME.primary },
-    pillDot: { width: rs(6), height: rs(6), borderRadius: rs(3), backgroundColor: THEME.border },
-    pillDotActive: { backgroundColor: THEME.primary },
-
-    checkboxContainer: { flexDirection: 'row', alignItems: 'center', gap: rs(8) },
-    checkboxBox: {
-      width: rs(18), height: rs(18), borderRadius: rs(4),
-      borderWidth: 1, borderColor: THEME.border,
-      backgroundColor: THEME.bg,
-      justifyContent: 'center', alignItems: 'center',
-    },
-    checkboxChecked: { backgroundColor: THEME.primary, borderColor: THEME.primary },
-    checkboxLabel: { color: THEME.text, fontSize: rf(13), fontWeight: '600' },
-
-    methodBox: {
-      backgroundColor: THEME.bg,
-      borderWidth: 1, borderColor: THEME.border,
-      borderRadius: rs(8),
-      padding: rs(12),
-      alignItems: 'flex-start',
-      width: '100%',
-    },
-
-    submitBtn: {
-      backgroundColor: THEME.primary,
-      paddingHorizontal: rs(24), paddingVertical: rs(14),
-      borderRadius: rs(8),
-      minWidth: rs(140), alignItems: 'center',
-    },
-    submitText: { color: '#FFF', fontSize: rf(14), fontWeight: '800', textTransform: 'uppercase' },
-
-    modalOverlay: {
-      flex: 1, backgroundColor: 'rgba(0,0,0,0.7)',
-      justifyContent: 'center', alignItems: 'center', padding: rs(20),
-    },
-    modalContent: {
-      backgroundColor: THEME.surface,
-      width: '100%',
-      borderRadius: rs(16),
-      borderWidth: 1, borderColor: THEME.border,
-      padding: rs(20),
-    },
-    modalTitle: { color: THEME.text, fontSize: rf(16), fontWeight: '700', marginBottom: rs(16), textAlign: 'center' },
-    optionBtn: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start',
-      paddingVertical: rs(13), paddingHorizontal: rs(16),
-      borderBottomWidth: 1, borderBottomColor: THEME.border,
-    },
-    optionBtnActive: { backgroundColor: THEME.bg },
-    optionText: { color: THEME.text, fontSize: rf(14), marginLeft: rs(12), textAlign: 'left' },
-    optionTextActive: { color: THEME.primary, fontWeight: '700' },
-    noResults: { color: THEME.textMuted, textAlign: 'center', padding: rs(20), fontSize: rf(14) },
-    alertContent: {
-      backgroundColor: THEME.surface,
-      width: '90%', maxWidth: 420,
-      borderRadius: rs(24), borderWidth: 1, borderColor: THEME.border,
-      padding: rs(24), alignItems: 'center',
-      shadowColor: '#000', shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.15, shadowRadius: 12, elevation: 8,
-    },
-    alertIconBg: {
-      width: rs(64), height: rs(64), borderRadius: rs(32),
-      justifyContent: 'center', alignItems: 'center', marginBottom: rs(16),
-    },
-    alertTitle: { color: THEME.text, fontSize: rf(18), fontWeight: '800', marginBottom: rs(8), textAlign: 'center' },
-    alertText: { color: THEME.textMuted, fontSize: rf(14), textAlign: 'center', marginBottom: rs(24), lineHeight: rf(22) },
-    alertOkBtn: { borderRadius: rs(12), height: rs(50), justifyContent: 'center', alignItems: 'center', width: '100%' },
-    alertOkBtnText: { color: '#FFF', fontSize: rf(14), fontWeight: '700' },
-    confirmContent: {
-      backgroundColor: THEME.surface,
-      width: '90%', maxWidth: 420,
-      borderRadius: rs(24), borderWidth: 1, borderColor: THEME.border,
-      padding: rs(24), alignItems: 'center',
-      shadowColor: '#000', shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.15, shadowRadius: 12, elevation: 8,
-    },
-    confirmIconBg: {
-      width: rs(64), height: rs(64), borderRadius: rs(32),
-      backgroundColor: THEME.primary + '1a',
-      justifyContent: 'center', alignItems: 'center', marginBottom: rs(16),
-    },
-    confirmTitle: { color: THEME.text, fontSize: rf(18), fontWeight: '800', marginBottom: rs(8), textAlign: 'center' },
-    confirmText: { color: THEME.textMuted, fontSize: rf(14), textAlign: 'center', marginBottom: rs(24), lineHeight: rf(22) },
-    confirmActions: { flexDirection: 'row-reverse', gap: rs(12), width: '100%' },
-    confirmBtn: {
-      flex: 1, height: rs(50), borderRadius: rs(12),
-      backgroundColor: THEME.primary, justifyContent: 'center', alignItems: 'center',
-    },
-    confirmBtnText: { color: '#FFF', fontSize: rf(14), fontWeight: '700' },
-    cancelBtn: {
-      flex: 1, height: rs(50), borderRadius: rs(12),
-      backgroundColor: THEME.border, justifyContent: 'center', alignItems: 'center',
-    },
-    cancelBtnText: { color: THEME.textMuted, fontSize: rf(14), fontWeight: '700' },
-  });
-};
 
 

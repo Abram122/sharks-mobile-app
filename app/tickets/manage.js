@@ -12,11 +12,11 @@ import {
   supplierService, photographerService
 } from '../../src/services/services';
 import {
-  Filter, Search, Eye, Trash2, X, AlertCircle, Edit3, Printer, ChevronLeft, FileText
+  Filter, Search, Eye, Trash2, X, AlertCircle, Edit3, Printer, FileText
 } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import { blePrinter } from '../../src/services/blePrinter';
-import DrawerMenu from '../../src/components/DrawerMenu';
+import SubHeader from '../../src/components/SubHeader';
 
 export default function ManageTicketsScreen() {
   const { user } = useAuth();
@@ -221,23 +221,13 @@ export default function ManageTicketsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: THEME.background }} edges={['top']}>
-      {/* STANDARD APP HEADER */}
-      <View style={[styles.headerContainer, { backgroundColor: THEME.surface, borderBottomColor: THEME.border }]}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerTitleContainer}>
-            <FileText color={THEME.primary} size={24} />
-            <Text style={[styles.headerTitle, { color: THEME.text }]}>إدارة التذاكر</Text>
-          </View>
-
-          <View style={styles.headerActions}>
-            <DrawerMenu />
-            <TouchableOpacity onPress={() => router.back()} style={[styles.backBtn, { backgroundColor: THEME.background }]}>
-              <ChevronLeft size={20} color={THEME.text} />
-            </TouchableOpacity>
-          </View>
-        </View>
-        <Text style={[styles.headerSubtitle, { color: THEME.textMuted }]}>عرض التذاكر المالية وتصفية الحسابات والطباعة</Text>
-      </View>
+      {/* STANDARDIZED SUB HEADER */}
+      <SubHeader
+        title="إدارة وتدقيق التذاكر"
+        subtitle="عرض التذاكر المالية وتصفية الحسابات والطباعة"
+        icon={FileText}
+        onBack={() => router.back()}
+      />
 
       {/* Search and Filter Control Card */}
       <View style={[styles.controlCard, { backgroundColor: THEME.surface, borderBottomColor: THEME.border }]}>
@@ -291,7 +281,11 @@ export default function ManageTicketsScreen() {
       ) : (
         <FlatList
           data={tickets.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
-          keyExtractor={(item) => item.id?.toString() || item._id?.toString() || item.serialNumber?.toString() || Math.random().toString()}
+          keyExtractor={(item) => item.id?.toString() || item._id?.toString() || item.serialNumber?.toString()}
+          initialNumToRender={8}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS === 'android'}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[THEME.primary]} />}
           contentContainerStyle={{ padding: spacing.md }}
           ListEmptyComponent={

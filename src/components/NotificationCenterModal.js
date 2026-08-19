@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, FlatList, Platform } from 'react-native';
-import { Bell, X, CheckCheck, Clock, FileText } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, FlatList } from 'react-native';
+import { Bell, X, CheckCheck, Clock } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 import { useTheme } from '../context/ThemeContext';

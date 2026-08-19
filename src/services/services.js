@@ -1,4 +1,5 @@
 import api from './api';
+import smartCache, { CACHE_TTL } from './smartCache';
 
 export const ticketService = {
   getTodaysTrips: (date) =>
@@ -8,57 +9,150 @@ export const ticketService = {
 
   getById: (id) => api.get(`/tickets/${id}`),
 
-  create: (data) => api.post('/tickets', data),
+  create: async (data) => {
+    const res = await api.post('/tickets', data);
+    smartCache.invalidate('trips', 'assigned_trips', 'tasks');
+    return res;
+  },
 
-  update: (id, data) => api.put(`/tickets/${id}`, data),
+  update: async (id, data) => {
+    const res = await api.put(`/tickets/${id}`, data);
+    smartCache.invalidate('trips', 'assigned_trips', 'tasks');
+    return res;
+  },
 
-  delete: (id) => api.delete(`/tickets/${id}`),
+  delete: async (id) => {
+    const res = await api.delete(`/tickets/${id}`);
+    smartCache.invalidate('trips', 'assigned_trips', 'tasks');
+    return res;
+  },
 
   checkStock: (deliveryMethods) =>
     api.post('/tickets/check-stock', { deliveryMethods }),
 };
 
 export const tripService = {
-  getToday: (date) =>
-    api.get('/tickets/trips/today', date ? { params: { date } } : {}),
+  getToday: (date) => {
+    const todayDate = date || new Date().toLocaleDateString('en-CA');
+    return smartCache.fetch(
+      `trips_today_${todayDate}`,
+      () => api.get('/tickets/trips/today', { params: { date: todayDate } }),
+      {
+        memoryTtl: CACHE_TTL.DYNAMIC.MEMORY,
+        storageTtl: CACHE_TTL.DYNAMIC.STORAGE,
+      }
+    );
+  },
   getTomorrow: () => api.get('/tickets/trips/tomorrow'),
-  getAll: (params = {}) => api.get('/trips', { params: { limit: 100, ...params } }),
-  createBulk: (data) => api.post('/trips/bulk', data),
-  create: (data) => api.post('/trips', data),
-  update: (id, data) => api.put(`/trips/${id}`, data),
-  delete: (id) => api.delete(`/trips/${id}`),
+  getAll: (params = {}) => {
+    // If fetching default list (no search query), cache it with dynamic TTL
+    const isDefault = Object.keys(params).length === 0;
+    if (isDefault) {
+      return smartCache.fetch(
+        'trips_all_default',
+        () => api.get('/trips', { params: { limit: 100, ...params } }),
+        {
+          memoryTtl: CACHE_TTL.DYNAMIC.MEMORY,
+          storageTtl: CACHE_TTL.DYNAMIC.STORAGE,
+        }
+      );
+    }
+    return api.get('/trips', { params: { limit: 100, ...params } });
+  },
+  createBulk: async (data) => {
+    const res = await api.post('/trips/bulk', data);
+    smartCache.invalidate('trips', 'trips_today', 'trips_all_default');
+    return res;
+  },
+  create: async (data) => {
+    const res = await api.post('/trips', data);
+    smartCache.invalidate('trips', 'trips_today', 'trips_all_default');
+    return res;
+  },
+  update: async (id, data) => {
+    const res = await api.put(`/trips/${id}`, data);
+    smartCache.invalidate('trips', 'trips_today', 'trips_all_default');
+    return res;
+  },
+  delete: async (id) => {
+    const res = await api.delete(`/trips/${id}`);
+    smartCache.invalidate('trips', 'trips_today', 'trips_all_default');
+    return res;
+  },
 };
 
+// ─── Master / Static Data Services (Cached via smartCache) ────────────────────
+
 export const boatService = {
-  getAll: () => api.get('/boats?limit=1000'),
+  getAll: (options = {}) =>
+    smartCache.fetch('boats_all', () => api.get('/boats?limit=1000'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const submarineService = {
-  getAll: () => api.get('/submarines?limit=1000'),
+  getAll: (options = {}) =>
+    smartCache.fetch('submarines_all', () => api.get('/submarines?limit=1000'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const speedService = {
-  getAll: () => api.get('/speeds?limit=1000'),
+  getAll: (options = {}) =>
+    smartCache.fetch('speeds_all', () => api.get('/speeds?limit=1000'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const marinaService = {
-  getAll: () => api.get('/marina?limit=1000'),
+  getAll: (options = {}) =>
+    smartCache.fetch('marina_all', () => api.get('/marina?limit=1000'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const tourService = {
-  getAll: () => api.get('/tours'),
+  getAll: (options = {}) =>
+    smartCache.fetch('tours_all', () => api.get('/tours'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const paymentMethodService = {
-  getAll: () => api.get('/payment-methods'),
+  getAll: (options = {}) =>
+    smartCache.fetch('payment_methods_all', () => api.get('/payment-methods'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const currencyService = {
-  getRates: () => api.get('/currency-rates'),
+  getRates: (options = {}) =>
+    smartCache.fetch('currency_rates_all', () => api.get('/currency-rates'), {
+      memoryTtl: CACHE_TTL.SEMI_DYNAMIC.MEMORY,
+      storageTtl: CACHE_TTL.SEMI_DYNAMIC.STORAGE,
+      ...options,
+    }),
 };
 
 export const hotelService = {
-  getAll: () => api.get('/delivery/hotels'),
+  getAll: (options = {}) =>
+    smartCache.fetch('hotels_all', () => api.get('/delivery/hotels'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const taskService = {
@@ -85,18 +179,45 @@ export const deliveryService = {
 };
 
 export const rulesService = {
-  getAll: (role) => {
-    // Fetch general active rules + role specific ones dynamically based on user role
-    return api.get(`/rules/role/${role || 'photographer'}`);
+  getAll: (role, options = {}) => {
+    const roleKey = role || 'photographer';
+    return smartCache.fetch(
+      `rules_${roleKey}`,
+      () => api.get(`/rules/role/${roleKey}`),
+      {
+        memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+        storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+        ...options,
+      }
+    );
   },
 };
 
 export const supplierService = {
-  getAll: () => api.get('/suppliers?limit=1000'),
+  getAll: (options = {}) =>
+    smartCache.fetch('suppliers_all', () => api.get('/suppliers?limit=1000'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
 };
 
 export const photographerService = {
-  getAll: (params) => api.get('/photographers', { params: { limit: 1000, ...params } }),
+  getAll: (params = {}, options = {}) => {
+    const isDefault = Object.keys(params).length === 0 || (params.limit === 1000 && Object.keys(params).length === 1);
+    if (isDefault) {
+      return smartCache.fetch(
+        'photographers_all',
+        () => api.get('/photographers', { params: { limit: 1000, ...params } }),
+        {
+          memoryTtl: CACHE_TTL.SEMI_DYNAMIC.MEMORY,
+          storageTtl: CACHE_TTL.SEMI_DYNAMIC.STORAGE,
+          ...options,
+        }
+      );
+    }
+    return api.get('/photographers', { params: { limit: 1000, ...params } });
+  },
 };
 
 export const adminTaskService = {
@@ -112,4 +233,3 @@ export const galleryAccessService = {
   getAll: (params) => api.get('/gallery-access', { params }),
   toggle: (id) => api.put(`/gallery-access/${id}/toggle`, {}),
 };
-

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTheme } from '../src/context/ThemeContext';
 import { radius, typography, shadows, spacing } from '../src/theme/tokens';
-import { Printer, Search, Settings, Eye } from 'lucide-react-native';
+import { Printer, Search, Eye, Settings } from 'lucide-react-native';
 import { printerService, reshapeArabic, cp864Map } from '../src/services/blePrinter';
+import SubHeader from '../src/components/SubHeader';
 
 export default function PrinterTest() {
   const { THEME } = useTheme();
@@ -81,13 +82,11 @@ export default function PrinterTest() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen
-        options={{
-          headerTitle: 'اختبار الطباعة (Printer Test)',
-          headerStyle: { backgroundColor: THEME.surface },
-          headerTintColor: THEME.text,
-          headerShadowVisible: false,
-        }}
+      <SubHeader
+        title="اختبار الطباعة الحرارية"
+        subtitle="فحص الاتصال عبر البلوتوث وطباعة الإيصالات"
+        icon={Printer}
+        onBack={() => router.back()}
       />
       <ScrollView contentContainerStyle={{ padding: spacing.xl }}>
         <Text style={styles.label}>أدخل النص العربي لاختباره:</Text>

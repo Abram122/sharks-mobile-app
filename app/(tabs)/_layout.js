@@ -70,26 +70,9 @@ export default function TabsLayout() {
   const { THEME } = useTheme();
   const { isSuperAdmin, isDelivery } = useAuth();
 
-  // ── Super Admin: custom tab bar pointing to all super-admin routes ──
-  if (isSuperAdmin) {
-    return (
-      <Tabs
-        tabBar={() => <SuperAdminTabBar THEME={THEME} />}
-        screenOptions={{ headerShown: false }}
-      >
-        <Tabs.Screen name="index"         options={{ href: undefined }} />
-        <Tabs.Screen name="deliveries"    options={{ href: null }} />
-        <Tabs.Screen name="gallery-access" options={{ href: undefined }} />
-        <Tabs.Screen name="tasks"         options={{ href: null }} />
-        <Tabs.Screen name="rules"         options={{ href: null }} />
-        <Tabs.Screen name="history"       options={{ href: null }} />
-      </Tabs>
-    );
-  }
-
-  // ── Standard tabs for photographers / delivery users ──────────────────
   return (
     <Tabs
+      tabBar={isSuperAdmin ? (props) => <SuperAdminTabBar THEME={THEME} {...props} /> : undefined}
       screenOptions={{
         tabBarStyle: [styles.tabBar, { backgroundColor: THEME.surface, borderTopColor: THEME.border }],
         tabBarShowLabel: false,
@@ -100,7 +83,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'تذاكر اليوم',
+          title: 'الرئيسية',
           href: isDelivery ? null : undefined,
           tabBarIcon: ({ focused }) => (
             <TabIcon label="اليوم" IconComponent={CalendarCheck2} focused={focused} THEME={THEME} />
@@ -119,27 +102,37 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="gallery-access"
         options={{
-          href: null,
-          tabBarIcon: ({ focused }) => <TabIcon label="المعرض" IconComponent={Camera} focused={focused} THEME={THEME} />,
+          title: 'المعرض',
+          href: isDelivery || isSuperAdmin ? undefined : null,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="المعرض" IconComponent={Camera} focused={focused} THEME={THEME} />
+          ),
         }}
       />
       <Tabs.Screen
         name="tasks"
         options={{
           title: 'المهام',
-          href: isDelivery ? null : undefined,
-          tabBarIcon: ({ focused }) => <TabIcon label="المهام" IconComponent={CheckSquare} focused={focused} THEME={THEME} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="المهام" IconComponent={CheckSquare} focused={focused} THEME={THEME} />
+          ),
         }}
       />
       <Tabs.Screen
         name="rules"
         options={{
           title: 'القواعد',
-          href: isDelivery ? null : undefined,
-          tabBarIcon: ({ focused }) => <TabIcon label="القواعد" IconComponent={BookOpen} focused={focused} THEME={THEME} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="القواعد" IconComponent={BookOpen} focused={focused} THEME={THEME} />
+          ),
         }}
       />
-      <Tabs.Screen name="history" options={{ href: null }} />
+      <Tabs.Screen
+        name="history"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }

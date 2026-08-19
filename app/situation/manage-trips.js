@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   TextInput, Modal, ActivityIndicator, RefreshControl, Alert, Share, ScrollView
@@ -8,10 +8,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { tripService } from '../../src/services/services';
-import {
-  Ship, Trash2, Edit3, Search, X, AlertCircle,
-  Copy, Image as ImageIcon, FileSpreadsheet, Anchor, Gauge, ChevronLeft, Calendar, Camera, Briefcase, MapPin, Crown, Check
-} from 'lucide-react-native';
+import { Ship, Trash2, Edit3, Search, X, AlertCircle, Copy, Image as ImageIcon, FileSpreadsheet, Anchor, Gauge, Calendar, Camera, Briefcase, MapPin, Crown } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import { boatService, submarineService, speedService, marinaService, supplierService, photographerService } from '../../src/services/services';
 
@@ -19,6 +16,7 @@ import ViewShot from 'react-native-view-shot';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import AppHeader from '../../src/components/AppHeader';
+import SmartSelect from '../../src/components/SmartSelect';
 
 export default function ManageTripsScreen() {
   const { user } = useAuth();
@@ -461,7 +459,11 @@ export default function ManageTripsScreen() {
 
           <FlatList
             data={filteredTrips.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)}
-            keyExtractor={(item) => item.id?.toString() || item._id?.toString() || Math.random().toString()}
+            keyExtractor={(item) => item.id?.toString() || item._id?.toString()}
+            initialNumToRender={8}
+            maxToRenderPerBatch={10}
+            windowSize={5}
+            removeClippedSubviews={Platform.OS === 'android'}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[THEME.primary]} />}
             contentContainerStyle={{ padding: spacing.md }}
             ListEmptyComponent={
@@ -599,174 +601,105 @@ export default function ManageTripsScreen() {
               </TouchableOpacity>
             </View>
 
-            <ScrollView contentContainerStyle={{ padding: spacing.md }}>
+            <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 4 }}>
               {/* 1. Supplier */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>المورد (Supplier):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                {suppliers.map(s => {
-                  const isSelected = editSupplierId === (s._id || s.id);
-                  return (
-                    <TouchableOpacity
-                      key={s._id || s.id}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                      onPress={() => {
-                        setEditSupplierId(s._id || s.id);
-                        setEditBoatId('');
-                        setEditSubmarineId('');
-                        setEditSpeedId('');
-                      }}
-                    >
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{s.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              <SmartSelect
+                label="المورد (Supplier)"
+                value={editSupplierId}
+                options={suppliers.map(s => ({ value: s._id || s.id, label: s.name }))}
+                onSelect={(val) => {
+                  setEditSupplierId(val);
+                  setEditBoatId('');
+                  setEditSubmarineId('');
+                  setEditSpeedId('');
+                }}
+                placeholder="اختر المورد..."
+                searchPlaceholder="بحث في الموردين..."
+                icon={Briefcase}
+              />
 
               {/* 2. Boat */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>المركب (Boat):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                <TouchableOpacity
-                  style={[styles.pickerChip, { backgroundColor: !editBoatId ? THEME.primary : THEME.background, borderColor: THEME.border }]}
-                  onPress={() => setEditBoatId('')}
-                >
-                  <Text style={{ color: !editBoatId ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>بدون</Text>
-                </TouchableOpacity>
-                {boats.filter(b => !editSupplierId || (b.supplier?._id || b.supplier) === editSupplierId).map(b => {
-                  const isSelected = editBoatId === (b._id || b.id);
-                  return (
-                    <TouchableOpacity
-                      key={b._id || b.id}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                      onPress={() => setEditBoatId(b._id || b.id)}
-                    >
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{b.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              <SmartSelect
+                label="المركب (Boat)"
+                value={editBoatId}
+                options={boats.filter(b => !editSupplierId || (b.supplier?._id || b.supplier) === editSupplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
+                onSelect={setEditBoatId}
+                placeholder="اختر المركب..."
+                searchPlaceholder="بحث في المراكب..."
+                icon={Anchor}
+              />
 
               {/* 3. Submarine */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>الغواصة (Submarine):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                <TouchableOpacity
-                  style={[styles.pickerChip, { backgroundColor: !editSubmarineId ? THEME.primary : THEME.background, borderColor: THEME.border }]}
-                  onPress={() => setEditSubmarineId('')}
-                >
-                  <Text style={{ color: !editSubmarineId ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>بدون</Text>
-                </TouchableOpacity>
-                {submarines.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => {
-                  const isSelected = editSubmarineId === (s._id || s.id);
-                  return (
-                    <TouchableOpacity
-                      key={s._id || s.id}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                      onPress={() => setEditSubmarineId(s._id || s.id)}
-                    >
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{s.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              <SmartSelect
+                label="الغواصة (Submarine)"
+                value={editSubmarineId}
+                options={submarines.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                onSelect={setEditSubmarineId}
+                placeholder="اختر الغواصة..."
+                searchPlaceholder="بحث في الغواصات..."
+                icon={Anchor}
+              />
 
               {/* 4. Speedboat */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>السبيد بووت (Speedboat):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                <TouchableOpacity
-                  style={[styles.pickerChip, { backgroundColor: !editSpeedId ? THEME.primary : THEME.background, borderColor: THEME.border }]}
-                  onPress={() => setEditSpeedId('')}
-                >
-                  <Text style={{ color: !editSpeedId ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>بدون</Text>
-                </TouchableOpacity>
-                {speeds.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => {
-                  const isSelected = editSpeedId === (s._id || s.id);
-                  return (
-                    <TouchableOpacity
-                      key={s._id || s.id}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                      onPress={() => setEditSpeedId(s._id || s.id)}
-                    >
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{s.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              <SmartSelect
+                label="السبيد بووت (Speedboat)"
+                value={editSpeedId}
+                options={speeds.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                onSelect={setEditSpeedId}
+                placeholder="اختر السبيد بووت..."
+                searchPlaceholder="بحث في السبيد بووت..."
+                icon={Gauge}
+              />
 
               {/* 5. Marina */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>المرسى (Marina):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                <TouchableOpacity
-                  style={[styles.pickerChip, { backgroundColor: !editMarinaId ? THEME.primary : THEME.background, borderColor: THEME.border }]}
-                  onPress={() => setEditMarinaId('')}
-                >
-                  <Text style={{ color: !editMarinaId ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>بدون</Text>
-                </TouchableOpacity>
-                {marinas.map(m => {
-                  const isSelected = editMarinaId === (m._id || m.id);
-                  return (
-                    <TouchableOpacity
-                      key={m._id || m.id}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                      onPress={() => setEditMarinaId(m._id || m.id)}
-                    >
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{m.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              <SmartSelect
+                label="المرسى (Marina)"
+                value={editMarinaId}
+                options={marinas.map(m => ({ value: m._id || m.id, label: m.name }))}
+                onSelect={setEditMarinaId}
+                placeholder="اختر المرسى..."
+                searchPlaceholder="بحث في المراسي..."
+                icon={MapPin}
+              />
 
-              {/* 6. Photographers */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>المصورين (Photographers):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                {photographers.map(p => {
-                  const pId = p._id || p.id;
-                  const isSelected = editPhotographers.includes(pId);
-                  return (
-                    <TouchableOpacity
-                      key={pId}
-                      style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.success : THEME.background, borderColor: isSelected ? THEME.success : THEME.border }]}
-                      onPress={() => {
-                        let next = [];
-                        if (isSelected) {
-                          next = editPhotographers.filter(x => x !== pId);
-                        } else {
-                          next = [...editPhotographers, pId];
-                        }
-                        setEditPhotographers(next);
-                        if (next.length > 0) {
-                          if (!editLeaderId || !next.includes(editLeaderId)) setEditLeaderId(next[0]);
-                        } else {
-                          setEditLeaderId('');
-                        }
-                      }}
-                    >
-                      {isSelected && <Check size={12} color="#fff" style={{ marginRight: 4 }} />}
-                      <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{p.nickName || p.name}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+              {/* 6. Photographers (Multi-Select with Search & Leader Tagging) */}
+              <SmartSelect
+                label="المصورين (Photographers)"
+                value={editPhotographers}
+                options={photographers.map(p => ({ value: p._id || p.id, label: p.nickName || p.name || p.fullName }))}
+                onSelect={(valArray) => {
+                  setEditPhotographers(valArray);
+                  if (valArray.length > 0) {
+                    if (!editLeaderId || !valArray.includes(editLeaderId)) {
+                      setEditLeaderId(valArray[0]);
+                    }
+                  } else {
+                    setEditLeaderId('');
+                  }
+                }}
+                isMulti={true}
+                placeholder="حدد مصورين الرحلة..."
+                searchPlaceholder="بحث بالاسم أو الكود..."
+                icon={Camera}
+                leaderId={editLeaderId}
+                onLeaderSelect={(leadId) => setEditLeaderId(leadId)}
+                leaderLabel="القائد"
+              />
 
-              {/* 7. Trip Leader */}
-              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>قائد الرحلة (Trip Leader):</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-                {editPhotographers.length === 0 ? (
-                  <Text style={{ color: THEME.textMuted, fontSize: 12, fontStyle: 'italic' }}>حدد المصورين أعلاه لاختيار القائد...</Text>
-                ) : (
-                  photographers.filter(p => editPhotographers.includes(p._id || p.id)).map(p => {
-                    const pId = p._id || p.id;
-                    const isSelected = editLeaderId === pId;
-                    return (
-                      <TouchableOpacity
-                        key={pId}
-                        style={[styles.pickerChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                        onPress={() => setEditLeaderId(pId)}
-                      >
-                        <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 12 }}>{p.nickName || p.name}</Text>
-                      </TouchableOpacity>
-                    );
-                  })
-                )}
-              </ScrollView>
+              {/* 7. Trip Leader (Single select from chosen photographers) */}
+              {editPhotographers.length > 1 && (
+                <SmartSelect
+                  label="قائد الرحلة (Trip Leader)"
+                  value={editLeaderId}
+                  options={photographers
+                    .filter(p => editPhotographers.includes(p._id || p.id))
+                    .map(p => ({ value: p._id || p.id, label: p.nickName || p.name || p.fullName }))}
+                  onSelect={setEditLeaderId}
+                  placeholder="اختر قائد الرحلة..."
+                  searchPlaceholder="بحث في القادة..."
+                  icon={Crown}
+                />
+              )}
 
               {/* 8. Date & Time */}
               <View style={{ flexDirection: 'row', gap: 10 }}>

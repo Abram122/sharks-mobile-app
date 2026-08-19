@@ -6,10 +6,11 @@ import { ThemeProvider } from '../src/context/ThemeContext';
 import { notificationService } from '../src/services/notificationService';
 import { registerBackgroundSync, triggerManualSync } from '../src/services/backgroundSync';
 import * as Network from 'expo-network';
-import { View, Alert, ActivityIndicator, Text, StyleSheet, Image } from 'react-native';
+import { Alert } from 'react-native';
 import { useTheme } from '../src/context/ThemeContext';
 import * as Updates from 'expo-updates';
-
+import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
+import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -24,8 +25,10 @@ function RootLayoutInner() {
   const notifSub = useRef(null);
   const responseSub = useRef(null);
 
-  const [otaState, setOtaState] = useState('checking'); // 'checking' | 'downloading' | 'idle'
-  const [appVersion, setAppVersion] = useState('3.0.0');
+  const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
+  const [otaProgress, setOtaProgress] = useState(null);
+  const [otaStatusText, setOtaStatusText] = useState('جاري فحص وتنزيل أحدث نسخة من التحديث...');
+  const appVersion = '3.0.0';
 
   // ─── Visible OTA Background / Splash Check ─────────────────────────────────────────
   useEffect(() => {
@@ -43,9 +46,18 @@ function RootLayoutInner() {
 
         if (update.isAvailable) {
           setOtaState('downloading');
+          setOtaStatusText('جاري تنزيل ملفات التحديث الجديد...');
+          
           await Updates.fetchUpdateAsync();
           if (cancelled) return;
-          await Updates.reloadAsync();
+          
+          setOtaState('ready');
+          setOtaStatusText('تم تنزيل التحديث بنجاح! جاهز لإعادة التشغيل.');
+          
+          // Auto-reload after a brief visual confirmation or instant reload
+          setTimeout(async () => {
+            await Updates.reloadAsync().catch(() => {});
+          }, 1200);
         } else {
           setOtaState('idle');
         }
@@ -154,242 +166,54 @@ function RootLayoutInner() {
     }
   }, [user, userRole, isDelivery, loading, segments]);
 
-  // If downloading update on app start, show dedicated branded update screen
-  if (otaState === 'downloading') {
-    return (
-      <View style={[styles.updateScreenContainer, { backgroundColor: '#0f4c81' }]}>
-        <Image
-          source={require('../assets/logo_white.png')}
-          style={styles.updateScreenLogo}
-        />
-        <Text style={styles.updateScreenTitle}>Sharks Group</Text>
-
-        <View style={styles.updateCard}>
-          <ActivityIndicator size="large" color="#ffffff" />
-          <Text style={styles.updateCardText}>جاري تحميل التحديث الجديد تلقائياً...</Text>
-        </View>
-
-        <View style={styles.versionBadge}>
-          <Text style={styles.versionBadgeText}>Version {appVersion}</Text>
-        </View>
-      </View>
-    );
-  }
-
   // Show premium branded splash loader for auth loading
   if (loading) {
-    return <PremiumLoader />;
+    return <PremiumLoadingScreen version={`v${appVersion}`} />;
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerStyle: { backgroundColor: THEME.surface },
-        headerTintColor: THEME.primary,
-        headerTitleStyle: { color: THEME.text }
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="tickets/add"
-        options={{ headerShown: false }}
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          headerStyle: { backgroundColor: THEME.surface },
+          headerTintColor: THEME.primary,
+          headerTitleStyle: { color: THEME.text }
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="tickets/add"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="tickets/[id]/edit"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="admin-tasks/index"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="printer-test"
+          options={{ headerShown: false }}
+        />
+      </Stack>
+
+      {/* Premium OTA Update Modal */}
+      <PremiumUpdateModal
+        visible={otaState === 'downloading' || otaState === 'ready'}
+        progress={otaProgress}
+        statusText={otaStatusText}
+        isDownloaded={otaState === 'ready'}
+        onReload={async () => {
+          await Updates.reloadAsync().catch(() => {});
+        }}
+        version={appVersion}
       />
-      <Stack.Screen
-        name="tickets/[id]/edit"
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name="admin-tasks/index"
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name="printer-test"
-        options={{ headerShown: false }}
-      />
-    </Stack>
+    </>
   );
 }
-
-// ─── Premium animated splash/loader ────────────────────────────────────────────
-function PremiumLoader({ message = 'جاري تحميل التطبيق...' }) {
-  return (
-    <View style={loaderStyles.root}>
-      {/* Gradient-like background layers */}
-      <View style={loaderStyles.bgCircle1} />
-      <View style={loaderStyles.bgCircle2} />
-
-      {/* Logo Container */}
-      <View style={loaderStyles.logoWrap}>
-        <View style={loaderStyles.logoCard}>
-          <Image source={require('../assets/logo_white.png')} style={loaderStyles.logo} />
-        </View>
-      </View>
-
-      {/* Brand name */}
-      <Text style={loaderStyles.brand}>Sharks Group</Text>
-      <Text style={loaderStyles.sub}>{message}</Text>
-
-      {/* Loading indicator */}
-      <ActivityIndicator size="large" color="rgba(255,255,255,0.85)" style={{ marginTop: 12 }} />
-
-      {/* Version badge */}
-      <View style={loaderStyles.versionBadge}>
-        <Text style={loaderStyles.versionText}>v3.0.0 · Sharks System</Text>
-      </View>
-    </View>
-  );
-}
-
-const loaderStyles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#0a3561',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  bgCircle1: {
-    position: 'absolute',
-    top: -120,
-    right: -80,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-  },
-  bgCircle2: {
-    position: 'absolute',
-    bottom: -100,
-    left: -100,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-  },
-  logoWrap: {
-    width: 140,
-    height: 140,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  logoCard: {
-    width: 100,
-    height: 100,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.22)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    elevation: 12,
-  },
-  logo: {
-    width: 64,
-    height: 64,
-    resizeMode: 'contain',
-  },
-  brand: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#ffffff',
-    letterSpacing: 0.8,
-    marginBottom: 6,
-  },
-  sub: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.65)',
-    fontWeight: '600',
-    marginBottom: 36,
-  },
-  waveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 32,
-  },
-  waveBar: {
-    width: 5,
-    height: 28,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.75)',
-  },
-  versionBadge: {
-    position: 'absolute',
-    bottom: 44,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    paddingVertical: 5,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-  },
-  versionText: {
-    color: 'rgba(255,255,255,0.55)',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-});
-
-const styles = StyleSheet.create({
-  updateScreenContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: '#0a3561',
-  },
-  updateScreenLogo: {
-    width: 96,
-    height: 96,
-    resizeMode: 'contain',
-    marginBottom: 16,
-  },
-  updateScreenTitle: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#ffffff',
-    marginBottom: 32,
-    letterSpacing: 0.5,
-  },
-  updateCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    paddingVertical: 20,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    alignItems: 'center',
-    gap: 14,
-    width: '100%',
-    maxWidth: 320,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  updateCardText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  versionBadge: {
-    position: 'absolute',
-    bottom: 40,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-  },
-  versionBadgeText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-});
 
 export default function RootLayout() {
   return (

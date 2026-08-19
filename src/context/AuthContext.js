@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { authService } from '../services/authService';
 import { clearOfflineStorage } from '../services/offlineStorage';
+import smartCache from '../services/smartCache';
+import * as services from '../services/services';
 
 const AuthContext = createContext(null);
 
@@ -32,6 +34,9 @@ export function AuthProvider({ children }) {
         // Token and user exist locally. Pre-populate immediately so the app shows dashboard instead of flickering login
         setUser(storedUser);
 
+        // Preload master data in the background (0ms form load time later)
+        smartCache.preloadMasterData(services);
+
         // Verify with the server in the background (with a fast timeout)
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 5000);
@@ -59,25 +64,40 @@ export function AuthProvider({ children }) {
     restore();
   }, []);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const res = await authService.login(email, password);
-    setUser(res.data || res.admin || res);
+    const userData = res.data || res.admin || res;
+    setUser(userData);
+    // Preload master data in the background after successful login
+    smartCache.preloadMasterData(services);
     return res;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await authService.logout();
     await clearOfflineStorage();
+    await smartCache.clearAll();
     setUser(null);
-  };
+  }, []);
 
   const userRole = user?.role || user?.admin?.role;
   const isSuperAdmin = userRole === 'super-admin' || userRole === 'superadmin' || userRole === 'admin' || user?.isAdmin === true;
   const isDelivery = userRole === 'delivery-responsible';
   const isPhotographer = userRole === 'photographer' || userRole === 'photographer-responsible';
 
+  const contextValue = useMemo(() => ({
+    user,
+    userRole,
+    isSuperAdmin,
+    isDelivery,
+    isPhotographer,
+    loading,
+    login,
+    logout
+  }), [user, userRole, isSuperAdmin, isDelivery, isPhotographer, loading, login, logout]);
+
   return (
-    <AuthContext.Provider value={{ user, userRole, isSuperAdmin, isDelivery, isPhotographer, loading, login, logout }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

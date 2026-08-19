@@ -6,10 +6,7 @@ import {
 import { galleryAccessService } from '../../src/services/services';
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
-import {
-  Search, Lock, Unlock, Camera, RefreshCw, MapPin,
-  CreditCard, CheckCircle2, XCircle
-} from 'lucide-react-native';
+import { Search, Lock, Unlock, Camera, MapPin, CreditCard, CheckCircle2, XCircle } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 
 export default function GalleryAccessScreen() {

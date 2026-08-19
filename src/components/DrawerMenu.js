@@ -164,26 +164,42 @@ export default function DrawerMenu() {
   if (isSuperAdmin) {
     navItems = [
       { label: 'لوحة التحكم الرئيسية', icon: Home, route: '/' },
-      { label: 'إدارة التذاكر (الفلاتر)', icon: FileText, route: '/tickets/manage' },
-      { label: 'إدارة المعرض', icon: Camera, route: '/gallery-access' },
+      { label: 'إدارة وتدقيق التذاكر', icon: FileText, route: '/tickets/manage' },
+      { label: 'إدارة المعرض و QR', icon: Camera, route: '/gallery-access' },
       { label: 'إضافة رحلة بحرية', icon: PlusCircle, route: '/situation/add-trip' },
-      { label: 'إدارة الرحلات البحرية', icon: Ship, route: '/situation/manage-trips' },
+      { label: 'إدارة وتصدير الرحلات', icon: Ship, route: '/situation/manage-trips' },
+      { label: 'جدول التسليمات', icon: ClipboardList, route: '/(tabs)/deliveries' },
       { label: 'مهام الإدارة', icon: CheckSquare, route: '/admin-tasks' },
       { label: 'اختبار الطابعة BLE', icon: BookOpen, route: '/printer-test' },
     ];
   } else if (isDelivery) {
     navItems = [
       { label: 'تسليمات اليوم', icon: ClipboardList, route: '/(tabs)/deliveries' },
+      { label: 'إدارة المعرض و QR', icon: Camera, route: '/gallery-access' },
+      { label: 'المهام والتكليفات', icon: CheckSquare, route: '/(tabs)/tasks' },
+      { label: 'القواعد والتعليمات', icon: BookOpen, route: '/(tabs)/rules' },
     ];
   } else {
     navItems = [
       { label: 'تذاكر اليوم', icon: Home, route: '/' },
-      { label: 'إضافة تذكرة', icon: Plus, route: '/tickets/add' },
+      { label: 'إضافة تذكرة جديدة', icon: Plus, route: '/tickets/add' },
       { label: 'التسليمات', icon: ClipboardList, route: '/(tabs)/deliveries' },
-      { label: 'المهام', icon: CheckSquare, route: '/(tabs)/tasks' },
-      { label: 'القواعد', icon: BookOpen, route: '/(tabs)/rules' },
+      { label: 'المهام والتكليفات', icon: CheckSquare, route: '/(tabs)/tasks' },
+      { label: 'القواعد والتعليمات', icon: BookOpen, route: '/(tabs)/rules' },
+      { label: 'اختبار الطابعة BLE', icon: BookOpen, route: '/printer-test' },
     ];
   }
+
+  const isRouteActive = (targetRoute) => {
+    if (!pathname) return false;
+    const normPath = pathname.replace(/^\/\(tabs\)/, '').replace(/\/$/, '') || '/';
+    const normTarget = targetRoute.replace(/^\/\(tabs\)/, '').replace(/\/$/, '') || '/';
+
+    if (normTarget === '/' || normTarget === '/index') {
+      return normPath === '/' || normPath === '/index';
+    }
+    return normPath === normTarget || normPath.startsWith(normTarget + '/');
+  };
 
   const handleNav = (route) => {
     setIsOpen(false);
@@ -237,19 +253,19 @@ export default function DrawerMenu() {
                   {/* Nav Links */}
                   <View style={styles.navSection}>
                     {navItems.map((item, idx) => {
-                       const isActive = pathname === item.route;
+                       const active = isRouteActive(item.route);
                        return (
                          <TouchableOpacity
                            key={idx}
                            onPress={() => handleNav(item.route)}
                            style={[
                              styles.menuItem,
-                             isActive && { backgroundColor: THEME.primary + '1a', borderRadius: radius.md }
+                             active && { backgroundColor: THEME.primary + '1a', borderRadius: radius.md }
                            ]}
                          >
                            <View style={styles.menuItemLeft}>
-                             <item.icon color={isActive ? THEME.primary : THEME.textMuted} size={22} />
-                             <Text style={[styles.menuText, { color: isActive ? THEME.primary : THEME.text, fontWeight: isActive ? '800' : '600' }]}>
+                             <item.icon color={active ? THEME.primary : THEME.textMuted} size={22} />
+                             <Text style={[styles.menuText, { color: active ? THEME.primary : THEME.text, fontWeight: active ? '800' : '600' }]}>
                                {item.label}
                              </Text>
                            </View>

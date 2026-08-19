@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, ActivityIndicator, Alert, Modal
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
@@ -11,12 +8,10 @@ import {
   boatService, submarineService, speedService,
   marinaService, supplierService, photographerService, tripService
 } from '../../src/services/services';
-import {
-  Ship, Plus, Trash2, AlertCircle, ChevronLeft, Calendar, Clock, Anchor, Gauge,
-  Check, Briefcase, MapPin, Camera, Crown, Sparkles, Layers, Search, X
-} from 'lucide-react-native';
+import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, Search, X } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
+import SmartSelect from '../../src/components/SmartSelect';
 
 const EMPTY_TRIP = {
   supplierId: '',
@@ -179,11 +174,6 @@ export default function AddTripScreen() {
     }
   };
 
-  const getSelectedName = (options, selectedId) => {
-    if (!selectedId) return null;
-    const found = options.find(o => (o.id || o._id) === selectedId);
-    return found?.name || null;
-  };
   const applyDefaultDateTimeToAll = () => {
     if (!defaultDate && !defaultTime) {
       Alert.alert('تنبيه', 'يرجى إدخال التاريخ أو الوقت الافتراضي أولاً');
@@ -418,251 +408,69 @@ export default function AddTripScreen() {
                 )}
               </View>
 
-              <View style={{ padding: spacing.md }}>
+              <View style={{ padding: spacing.md, gap: 4 }}>
                 {/* 1. Supplier */}
-                <View style={styles.fieldHeaderRow}>
-                  <Briefcase size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>المورد (Supplier) *</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                  {suppliers.map((s) => {
-                    const isSelected = trip.supplierId === (s.id || s._id);
-                    return (
-                      <TouchableOpacity
-                        key={s.id || s._id}
-                        style={[
-                          styles.premiumChip,
-                          {
-                            backgroundColor: isSelected ? THEME.primary : THEME.background,
-                            borderColor: isSelected ? THEME.primary : THEME.border
-                          }
-                        ]}
-                        onPress={() => handleUpdateTrip(idx, 'supplierId', s.id || s._id)}
-                      >
-                        {isSelected && <Check size={14} color="#fff" style={{ marginRight: 4 }} />}
-                        <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 13 }}>
-                          {s.name}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                {/* 2. Boat — Inline Searchable Select (Filtered by Supplier) */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <Anchor size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>المركب (Boat)</Text>
-                </View>
-                <TouchableOpacity
-                  style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.boatId ? THEME.primary : THEME.border, opacity: !trip.supplierId ? 0.5 : 1 }]}
-                  onPress={() => {
-                    if (!trip.supplierId) {
-                      Alert.alert('تنبيه', 'يرجى اختيار المورد أولاً لخدمة المركب');
-                      return;
-                    }
-                    toggleInlineSelect(idx, 'boatId');
+                <SmartSelect
+                  label="المورد (Supplier) *"
+                  value={trip.supplierId}
+                  options={suppliers.map(s => ({ value: s.id || s._id, label: s.name }))}
+                  onSelect={(val) => {
+                    handleUpdateTrip(idx, 'supplierId', val);
+                    handleUpdateTrip(idx, 'boatId', '');
+                    handleUpdateTrip(idx, 'submarineId', '');
+                    handleUpdateTrip(idx, 'speedId', '');
                   }}
-                >
-                  <Text style={{ color: trip.boatId ? THEME.text : THEME.textMuted, fontWeight: trip.boatId ? '700' : '400', flex: 1 }}>
-                    {!trip.supplierId
-                      ? 'اختر المورد أولاً...'
-                      : (getSelectedName(boats, trip.boatId) || 'اضغط لاختيار مركب...')}
-                  </Text>
-                  {trip.boatId
-                    ? <TouchableOpacity onPress={() => handleUpdateTrip(idx, 'boatId', '')}><X size={16} color={THEME.textMuted} /></TouchableOpacity>
-                    : <ChevronLeft size={16} color={THEME.textMuted} style={{ transform: [{ rotate: activeSelectField?.tripIndex === idx && activeSelectField?.field === 'boatId' ? '90deg' : '270deg' }] }} />
-                  }
-                </TouchableOpacity>
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'boatId' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary }]}>
-                    <View style={styles.inlineSearchBar}>
-                      <Search size={14} color={THEME.textMuted} />
-                      <TextInput
-                        style={[styles.inlineSearchInput, { color: THEME.text }]}
-                        placeholder="ابحث عن مركب..."
-                        placeholderTextColor={THEME.textMuted}
-                        value={inlineSearchQuery}
-                        onChangeText={setInlineSearchQuery}
-                      />
-                    </View>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
-                      {[{ _id: '', name: 'بدون مركب' }, ...boats.filter(b => (b.supplier?._id || b.supplier) === trip.supplierId)]
-                        .filter(b => b.name.toLowerCase().includes(inlineSearchQuery.toLowerCase()))
-                        .map(b => (
-                          <TouchableOpacity
-                            key={b._id || b.id || 'none'}
-                            style={[styles.inlineOptionRow, trip.boatId === (b._id || b.id) && { backgroundColor: THEME.primary + '15' }]}
-                            onPress={() => { handleUpdateTrip(idx, 'boatId', b._id || b.id || ''); setActiveSelectField(null); }}
-                          >
-                            <Text style={{ color: trip.boatId === (b._id || b.id) ? THEME.primary : THEME.text, fontWeight: trip.boatId === (b._id || b.id) ? '800' : '500', fontSize: 13 }}>
-                              {b.name}
-                            </Text>
-                            {trip.boatId === (b._id || b.id) && <Check size={16} color={THEME.primary} />}
-                          </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                  </View>
-                )}
+                  placeholder="اختر المورد..."
+                  searchPlaceholder="بحث في الموردين..."
+                  icon={Briefcase}
+                />
 
-                {/* 3. Submarine — Inline Searchable Select (Filtered by Supplier) */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <Ship size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>الغواصة (Submarine)</Text>
-                </View>
-                <TouchableOpacity
-                  style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.submarineId ? THEME.primary : THEME.border, opacity: !trip.supplierId ? 0.5 : 1 }]}
-                  onPress={() => {
-                    if (!trip.supplierId) {
-                      Alert.alert('تنبيه', 'يرجى اختيار المورد أولاً لخدمة الغواصة');
-                      return;
-                    }
-                    toggleInlineSelect(idx, 'submarineId');
-                  }}
-                >
-                  <Text style={{ color: trip.submarineId ? THEME.text : THEME.textMuted, fontWeight: trip.submarineId ? '700' : '400', flex: 1 }}>
-                    {!trip.supplierId
-                      ? 'اختر المورد أولاً...'
-                      : (getSelectedName(submarines, trip.submarineId) || 'اضغط لاختيار غواصة...')}
-                  </Text>
-                  {trip.submarineId
-                    ? <TouchableOpacity onPress={() => handleUpdateTrip(idx, 'submarineId', '')}><X size={16} color={THEME.textMuted} /></TouchableOpacity>
-                    : <ChevronLeft size={16} color={THEME.textMuted} style={{ transform: [{ rotate: activeSelectField?.tripIndex === idx && activeSelectField?.field === 'submarineId' ? '90deg' : '270deg' }] }} />
-                  }
-                </TouchableOpacity>
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'submarineId' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary }]}>
-                    <View style={styles.inlineSearchBar}>
-                      <Search size={14} color={THEME.textMuted} />
-                      <TextInput
-                        style={[styles.inlineSearchInput, { color: THEME.text }]}
-                        placeholder="ابحث عن غواصة..."
-                        placeholderTextColor={THEME.textMuted}
-                        value={inlineSearchQuery}
-                        onChangeText={setInlineSearchQuery}
-                      />
-                    </View>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
-                      {[{ _id: '', name: 'بدون غواصة' }, ...submarines.filter(s => (s.supplier?._id || s.supplier) === trip.supplierId)]
-                        .filter(s => s.name.toLowerCase().includes(inlineSearchQuery.toLowerCase()))
-                        .map(sub => (
-                          <TouchableOpacity
-                            key={sub._id || sub.id || 'none'}
-                            style={[styles.inlineOptionRow, trip.submarineId === (sub._id || sub.id) && { backgroundColor: THEME.primary + '15' }]}
-                            onPress={() => { handleUpdateTrip(idx, 'submarineId', sub._id || sub.id || ''); setActiveSelectField(null); }}
-                          >
-                            <Text style={{ color: trip.submarineId === (sub._id || sub.id) ? THEME.primary : THEME.text, fontWeight: trip.submarineId === (sub._id || sub.id) ? '800' : '500', fontSize: 13 }}>
-                              {sub.name}
-                            </Text>
-                            {trip.submarineId === (sub._id || sub.id) && <Check size={16} color={THEME.primary} />}
-                          </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                  </View>
-                )}
+                {/* 2. Boat */}
+                <SmartSelect
+                  label="المركب (Boat)"
+                  value={trip.boatId}
+                  options={boats.filter(b => !trip.supplierId || (b.supplier?._id || b.supplier) === trip.supplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
+                  onSelect={(val) => handleUpdateTrip(idx, 'boatId', val)}
+                  placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر المركب...'}
+                  searchPlaceholder="بحث في المراكب..."
+                  disabled={!trip.supplierId}
+                  icon={Anchor}
+                />
 
-                {/* 4. Speedboat — Inline Searchable Select (Filtered by Supplier) */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <Gauge size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>السبيد بووت (Speedboat)</Text>
-                </View>
-                <TouchableOpacity
-                  style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.speedId ? THEME.primary : THEME.border, opacity: !trip.supplierId ? 0.5 : 1 }]}
-                  onPress={() => {
-                    if (!trip.supplierId) {
-                      Alert.alert('تنبيه', 'يرجى اختيار المورد أولاً لخدمة السبيد بووت');
-                      return;
-                    }
-                    toggleInlineSelect(idx, 'speedId');
-                  }}
-                >
-                  <Text style={{ color: trip.speedId ? THEME.text : THEME.textMuted, fontWeight: trip.speedId ? '700' : '400', flex: 1 }}>
-                    {!trip.supplierId
-                      ? 'اختر المورد أولاً...'
-                      : (getSelectedName(speeds, trip.speedId) || 'اضغط لاختيار سبيد بووت...')}
-                  </Text>
-                  {trip.speedId
-                    ? <TouchableOpacity onPress={() => handleUpdateTrip(idx, 'speedId', '')}><X size={16} color={THEME.textMuted} /></TouchableOpacity>
-                    : <ChevronLeft size={16} color={THEME.textMuted} style={{ transform: [{ rotate: activeSelectField?.tripIndex === idx && activeSelectField?.field === 'speedId' ? '90deg' : '270deg' }] }} />
-                  }
-                </TouchableOpacity>
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'speedId' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary }]}>
-                    <View style={styles.inlineSearchBar}>
-                      <Search size={14} color={THEME.textMuted} />
-                      <TextInput
-                        style={[styles.inlineSearchInput, { color: THEME.text }]}
-                        placeholder="ابحث عن سبيد بووت..."
-                        placeholderTextColor={THEME.textMuted}
-                        value={inlineSearchQuery}
-                        onChangeText={setInlineSearchQuery}
-                      />
-                    </View>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
-                      {[{ _id: '', name: 'بدون سبيد بووت' }, ...speeds.filter(s => (s.supplier?._id || s.supplier) === trip.supplierId)]
-                        .filter(s => s.name.toLowerCase().includes(inlineSearchQuery.toLowerCase()))
-                        .map(sp => (
-                          <TouchableOpacity
-                            key={sp._id || sp.id || 'none'}
-                            style={[styles.inlineOptionRow, trip.speedId === (sp._id || sp.id) && { backgroundColor: THEME.primary + '15' }]}
-                            onPress={() => { handleUpdateTrip(idx, 'speedId', sp._id || sp.id || ''); setActiveSelectField(null); }}
-                          >
-                            <Text style={{ color: trip.speedId === (sp._id || sp.id) ? THEME.primary : THEME.text, fontWeight: trip.speedId === (sp._id || sp.id) ? '800' : '500', fontSize: 13 }}>
-                              {sp.name}
-                            </Text>
-                            {trip.speedId === (sp._id || sp.id) && <Check size={16} color={THEME.primary} />}
-                          </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                  </View>
-                )}
+                {/* 3. Submarine */}
+                <SmartSelect
+                  label="الغواصة (Submarine)"
+                  value={trip.submarineId}
+                  options={submarines.filter(s => !trip.supplierId || (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                  onSelect={(val) => handleUpdateTrip(idx, 'submarineId', val)}
+                  placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر الغواصة...'}
+                  searchPlaceholder="بحث في الغواصات..."
+                  disabled={!trip.supplierId}
+                  icon={Ship}
+                />
 
-                {/* 5. Marina — Inline Searchable Select */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <MapPin size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>المرسى (Marina)</Text>
-                </View>
-                <TouchableOpacity
-                  style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.marinaId ? THEME.primary : THEME.border }]}
-                  onPress={() => toggleInlineSelect(idx, 'marinaId')}
-                >
-                  <Text style={{ color: trip.marinaId ? THEME.text : THEME.textMuted, fontWeight: trip.marinaId ? '700' : '400', flex: 1 }}>
-                    {getSelectedName(marinas, trip.marinaId) || 'اضغط لاختيار المرسى...'}
-                  </Text>
-                  {trip.marinaId
-                    ? <TouchableOpacity onPress={() => handleUpdateTrip(idx, 'marinaId', '')}><X size={16} color={THEME.textMuted} /></TouchableOpacity>
-                    : <ChevronLeft size={16} color={THEME.textMuted} style={{ transform: [{ rotate: activeSelectField?.tripIndex === idx && activeSelectField?.field === 'marinaId' ? '90deg' : '270deg' }] }} />
-                  }
-                </TouchableOpacity>
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'marinaId' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary }]}>
-                    <View style={styles.inlineSearchBar}>
-                      <Search size={14} color={THEME.textMuted} />
-                      <TextInput
-                        style={[styles.inlineSearchInput, { color: THEME.text }]}
-                        placeholder="ابحث عن مرسى..."
-                        placeholderTextColor={THEME.textMuted}
-                        value={inlineSearchQuery}
-                        onChangeText={setInlineSearchQuery}
-                      />
-                    </View>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
-                      {[{ _id: '', name: 'بدون مرسى' }, ...marinas]
-                        .filter(m => m.name.toLowerCase().includes(inlineSearchQuery.toLowerCase()))
-                        .map(m => (
-                          <TouchableOpacity
-                            key={m._id || m.id || 'none'}
-                            style={[styles.inlineOptionRow, trip.marinaId === (m._id || m.id) && { backgroundColor: THEME.primary + '15' }]}
-                            onPress={() => { handleUpdateTrip(idx, 'marinaId', m._id || m.id || ''); setActiveSelectField(null); }}
-                          >
-                            <Text style={{ color: trip.marinaId === (m._id || m.id) ? THEME.primary : THEME.text, fontWeight: trip.marinaId === (m._id || m.id) ? '800' : '500', fontSize: 13 }}>
-                              {m.name}
-                            </Text>
-                            {trip.marinaId === (m._id || m.id) && <Check size={16} color={THEME.primary} />}
-                          </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                  </View>
-                )}
+                {/* 4. Speedboat */}
+                <SmartSelect
+                  label="السبيد بووت (Speedboat)"
+                  value={trip.speedId}
+                  options={speeds.filter(s => !trip.supplierId || (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                  onSelect={(val) => handleUpdateTrip(idx, 'speedId', val)}
+                  placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر السبيد بووت...'}
+                  searchPlaceholder="بحث في السبيد بووت..."
+                  disabled={!trip.supplierId}
+                  icon={Gauge}
+                />
+
+                {/* 5. Marina */}
+                <SmartSelect
+                  label="المرسى (Marina)"
+                  value={trip.marinaId}
+                  options={marinas.map(m => ({ value: m.id || m._id, label: m.name }))}
+                  onSelect={(val) => handleUpdateTrip(idx, 'marinaId', val)}
+                  placeholder="اختر المرسى..."
+                  searchPlaceholder="بحث في المراسي..."
+                  icon={MapPin}
+                />
 
                 {/* Date & Time Inputs Row (Inline Pickers) */}
                 <View style={styles.dateTimeInputsRow}>
@@ -774,137 +582,44 @@ export default function AddTripScreen() {
                   </View>
                 )}
 
-                {/* Marina */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <MapPin size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>المرسى (Marina)</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                  <TouchableOpacity
-                    style={[styles.premiumChip, { backgroundColor: !trip.marinaId ? THEME.primary : THEME.background, borderColor: THEME.border }]}
-                    onPress={() => handleUpdateTrip(idx, 'marinaId', '')}
-                  >
-                    {!trip.marinaId && <Check size={14} color="#fff" style={{ marginRight: 4 }} />}
-                    <Text style={{ color: !trip.marinaId ? '#fff' : THEME.text, fontWeight: '700', fontSize: 13 }}>بدون</Text>
-                  </TouchableOpacity>
-                  {marinas.map((m) => {
-                    const isSelected = trip.marinaId === (m.id || m._id);
-                    return (
-                      <TouchableOpacity
-                        key={m.id || m._id}
-                        style={[styles.premiumChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                        onPress={() => handleUpdateTrip(idx, 'marinaId', m.id || m._id)}
-                      >
-                        {isSelected && <Check size={14} color="#fff" style={{ marginRight: 4 }} />}
-                        <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 13 }}>{m.name}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                {/* 6. Photographers (Multi-Select with Search & Leader Tagging) */}
+                <SmartSelect
+                  label="المصورين (Photographers)"
+                  value={trip.photographers || []}
+                  options={photographers.map(p => ({ value: p.id || p._id, label: p.nickName || p.name || p.fullName }))}
+                  onSelect={(valArray) => {
+                    handleUpdateTrip(idx, 'photographers', valArray);
+                    if (valArray.length > 0) {
+                      if (!trip.leaderId || !valArray.includes(trip.leaderId)) {
+                        handleUpdateTrip(idx, 'leaderId', valArray[0]);
+                      }
+                    } else {
+                      handleUpdateTrip(idx, 'leaderId', '');
+                    }
+                  }}
+                  isMulti={true}
+                  placeholder="حدد مصورين الرحلة..."
+                  searchPlaceholder="بحث في المصورين..."
+                  icon={Camera}
+                  leaderId={trip.leaderId}
+                  onLeaderSelect={(leadId) => handleUpdateTrip(idx, 'leaderId', leadId)}
+                  leaderLabel="القائد"
+                />
 
-                {/* Photographers Multi Selection — Inline Searchable Select */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <Camera size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>المصورين (Photographers)</Text>
-                </View>
-                <TouchableOpacity
-                  style={[styles.selectTrigger, {
-                    backgroundColor: THEME.background,
-                    borderColor: (trip.photographers || []).length > 0 ? THEME.success : THEME.border
-                  }]}
-                  onPress={() => toggleInlineSelect(idx, 'photographers')}
-                >
-                  <Text style={{ color: (trip.photographers || []).length > 0 ? THEME.text : THEME.textMuted, fontWeight: (trip.photographers || []).length > 0 ? '700' : '400', flex: 1 }}>
-                    {(trip.photographers || []).length > 0
-                      ? `${(trip.photographers || []).length} مصور محدد`
-                      : 'اضغط لاختيار المصورين...'}
-                  </Text>
-                  <ChevronLeft size={16} color={THEME.textMuted} style={{ transform: [{ rotate: activeSelectField?.tripIndex === idx && activeSelectField?.field === 'photographers' ? '90deg' : '270deg' }] }} />
-                </TouchableOpacity>
-
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'photographers' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.success }]}>
-                    <View style={styles.inlineSearchBar}>
-                      <Search size={14} color={THEME.textMuted} />
-                      <TextInput
-                        style={[styles.inlineSearchInput, { color: THEME.text }]}
-                        placeholder="ابحث عن مصور..."
-                        placeholderTextColor={THEME.textMuted}
-                        value={inlineSearchQuery}
-                        onChangeText={setInlineSearchQuery}
-                      />
-                    </View>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 200 }}>
-                      {photographers
-                        .filter(p => (p.nickName || p.name || p.fullName || '').toLowerCase().includes(inlineSearchQuery.toLowerCase()))
-                        .map(p => {
-                          const pId = p.id || p._id;
-                          const isSelected = (trip.photographers || []).includes(pId);
-                          return (
-                            <TouchableOpacity
-                              key={pId}
-                              style={[styles.inlineOptionRow, isSelected && { backgroundColor: THEME.success + '15' }]}
-                              onPress={() => togglePhotographerInTrip(idx, pId)}
-                            >
-                              <Text style={{ color: isSelected ? THEME.success : THEME.text, fontWeight: isSelected ? '800' : '500', fontSize: 13 }}>
-                                {p.nickName || p.name || p.fullName}
-                              </Text>
-                              {isSelected && <Check size={16} color={THEME.success} />}
-                            </TouchableOpacity>
-                          );
-                        })}
-                    </ScrollView>
-                  </View>
-                )}
-
-                {/* Show selected photographer names as small badges */}
-                {(trip.photographers || []).length > 0 && (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-                    {(trip.photographers || []).map(pId => {
-                      const ph = photographers.find(p => (p.id || p._id) === pId);
-                      if (!ph) return null;
-                      return (
-                        <View key={pId} style={[styles.selectedBadge, { backgroundColor: THEME.success + '20', borderColor: THEME.success }]}>
-                          <Text style={{ color: THEME.success, fontSize: 11, fontWeight: '700' }}>{ph.nickName || ph.name}</Text>
-                          <TouchableOpacity onPress={() => togglePhotographerInTrip(idx, pId)}>
-                            <X size={12} color={THEME.success} />
-                          </TouchableOpacity>
-                        </View>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-
-                {/* Trip Leader (Strictly from selected photographers) */}
-                <View style={[styles.fieldHeaderRow, { marginTop: 14 }]}>
-                  <Crown size={16} color={THEME.primary} />
-                  <Text style={[styles.fieldLabel, { color: THEME.text }]}>قائد الرحلة (Trip Leader)</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                  {(!trip.photographers || trip.photographers.length === 0) ? (
-                    <Text style={{ color: THEME.textMuted, fontSize: 12, fontStyle: 'italic', paddingVertical: 4 }}>
-                      قم باختيار المصورين أولاً لتحديد قائد الرحلات...
-                    </Text>
-                  ) : (
-                    photographers
+                {/* 7. Trip Leader */}
+                {(trip.photographers || []).length > 1 && (
+                  <SmartSelect
+                    label="قائد الرحلة (Trip Leader)"
+                    value={trip.leaderId}
+                    options={photographers
                       .filter(p => (trip.photographers || []).includes(p.id || p._id))
-                      .map((p) => {
-                        const isSelected = trip.leaderId === (p.id || p._id);
-                        return (
-                          <TouchableOpacity
-                            key={p.id || p._id}
-                            style={[styles.premiumChip, { backgroundColor: isSelected ? THEME.primary : THEME.background, borderColor: isSelected ? THEME.primary : THEME.border }]}
-                            onPress={() => handleUpdateTrip(idx, 'leaderId', p.id || p._id)}
-                          >
-                            {isSelected && <Check size={14} color="#fff" style={{ marginRight: 4 }} />}
-                            <Text style={{ color: isSelected ? '#fff' : THEME.text, fontWeight: isSelected ? '800' : '600', fontSize: 13 }}>
-                              {p.nickName || p.name}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })
-                  )}
-                </ScrollView>
+                      .map(p => ({ value: p.id || p._id, label: p.nickName || p.name || p.fullName }))}
+                    onSelect={(val) => handleUpdateTrip(idx, 'leaderId', val)}
+                    placeholder="اختر قائد الرحلة..."
+                    searchPlaceholder="بحث في القادة..."
+                    icon={Crown}
+                  />
+                )}
               </View>
             </View>
           ))}

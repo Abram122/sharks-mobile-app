@@ -8,14 +8,22 @@ import { ticketService } from '../../src/services/services';
 import { getCachedTickets, getQueue } from '../../src/services/offlineStorage';
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
+import { useAuth } from '../../src/context/AuthContext';
 import TripGroup from '../../src/components/TripGroup';
 import PrinterModal from '../../src/components/PrinterModal';
-import { History, Search, Filter, Camera, RefreshCw, Clock } from 'lucide-react-native';
+import { Filter, Search, X, Camera } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 
 export default function HistoryScreen() {
   const { THEME } = useTheme();
+  const { userRole, isSuperAdmin } = useAuth();
   const styles = useMemo(() => createStyles(THEME), [THEME]);
+
+  useEffect(() => {
+    if (userRole === 'photographer' && !isSuperAdmin) {
+      router.replace('/(tabs)');
+    }
+  }, [userRole, isSuperAdmin]);
 
   const [groups, setGroups] = useState([]);
   const [filtered, setFiltered] = useState([]);
@@ -42,7 +50,7 @@ export default function HistoryScreen() {
   };
 
   const mergePendingTickets = useCallback((serverGroups, pendingQueue) => {
-    const groupsCopy = JSON.parse(JSON.stringify(serverGroups));
+    const groupsCopy = serverGroups.map(g => ({ ...g, tickets: [...(g.tickets || [])] }));
 
     // 1. Apply pending UPDATE operations inline to existing tickets
     pendingQueue.forEach((q) => {
@@ -95,8 +103,8 @@ export default function HistoryScreen() {
     return groupsCopy;
   }, []);
 
-  const fetchTickets = useCallback(async () => {
-    setLoading(true);
+  const fetchTickets = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const queue = await getQueue();
     const pendingQueue = queue.filter((q) => q.status === 'pending' || q.status === 'failed');
     setPendingCount(pendingQueue.length);
@@ -128,21 +136,21 @@ export default function HistoryScreen() {
       setGroups(merged);
       setFiltered(merged);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [startDate, endDate, mergePendingTickets]);
 
   // Focus effect for automatic refresh when returning to tab
   useFocusEffect(
     useCallback(() => {
-      fetchTickets();
+      fetchTickets(true);
     }, [fetchTickets])
   );
 
   // Event emitter listener for instant additions
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('tickets-updated', () => {
-      fetchTickets();
+      fetchTickets(true);
     });
     return () => sub.remove();
   }, [fetchTickets]);
@@ -176,6 +184,26 @@ export default function HistoryScreen() {
     <View style={styles.container}>
       {/* Header */}
       <AppHeader title="سجل التذاكر" subtitle={`${totalCount} تذكرة محفوظة`} />
+
+      {/* Search Input Bar */}
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm }}>
+        <View style={styles.searchContainer}>
+          <Search size={18} color={THEME.textMuted} style={{ marginRight: 8 }} />
+          <TextInput
+            style={styles.search}
+            value={search}
+            onChangeText={setSearch}
+            placeholder="بحث برقم التذكرة، العميل، أو الفندق..."
+            placeholderTextColor={THEME.textMuted}
+            textAlign="right"
+          />
+          {search ? (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <X size={16} color={THEME.textMuted} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </View>
 
       {/* Date Filters */}
       <View style={styles.dateRow}>

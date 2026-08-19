@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { DeviceEventEmitter } from 'react-native';
+import { View, DeviceEventEmitter } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import * as Network from 'expo-network';
@@ -15,15 +15,28 @@ import { useAuth } from '../../src/context/AuthContext';
 import SuperAdminDashboardView from '../../src/components/SuperAdminDashboardView';
 import PhotographerHomeView from '../../src/components/PhotographerHomeView';
 
-export default function TodayTickets() {
-  const { THEME } = useTheme();
-  const { user } = useAuth();
+// ── Super Admin Dashboard ──────────────────────────────────────────────────────
+function SuperAdminScreen({ THEME }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = () => setRefreshing(r => !r);
+  return (
+    <View style={{ flex: 1, backgroundColor: THEME.background }}>
+      <SuperAdminDashboardView THEME={THEME} onRefresh={onRefresh} refreshing={refreshing} />
+    </View>
+  );
+}
 
-  const userRole = user?.role || user?.admin?.role;
-  const isDelivery = userRole === 'delivery-responsible';
-  const isSuperAdmin =
-    userRole === 'super-admin' || userRole === 'superadmin' ||
-    userRole === 'admin' || user?.isAdmin === true;
+// ── Photographer / Main Home ───────────────────────────────────────────────────
+function PhotographerScreen({ THEME, user, isDelivery }) {
+  const [groups, setGroups] = useState([]);
+  const [assignedTrips, setAssignedTrips] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [printTicket, setPrintTicket] = useState(null);
+  const notificationFiredRef = useRef(false);
+  const isFirstLoadRef = useRef(true);
 
   useEffect(() => {
     if (isDelivery) {
@@ -31,23 +44,13 @@ export default function TodayTickets() {
     }
   }, [isDelivery]);
 
-  const [groups, setGroups] = useState([]);
-  const [assignedTrips, setAssignedTrips] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [syncing, setSyncing] = useState(false); // lightweight re-fetch indicator (no skeleton)
-  const [pendingCount, setPendingCount] = useState(0);
-  const [printTicket, setPrintTicket] = useState(null);
-  const notificationFiredRef = useRef(false);
-  const isFirstLoadRef = useRef(true); // distinguish first load vs. background re-fetch
-
   const checkNetwork = async () => {
     const state = await Network.getNetworkStateAsync();
     return state.isConnected ?? true;
   };
 
   const mergePendingTickets = useCallback((serverGroups, pendingQueue, cachedTrips = []) => {
-    const groupsCopy = JSON.parse(JSON.stringify(serverGroups));
+    const groupsCopy = serverGroups.map(g => ({ ...g, tickets: [...(g.tickets || [])] }));
     const today = new Date();
     const todayDay = today.getDate();
     const todayMonth = today.getMonth() + 1;
@@ -98,17 +101,13 @@ export default function TodayTickets() {
       });
 
     pendingTickets.forEach((t) => {
-      const tripId = t.trip?._id || t.trip || 'unknown';
-      const existingGroup = groupsCopy.find((g) => (g.trip?._id || g.trip) === tripId);
+      const tripId = t.trip?._id || t.trip;
+      const existingGroup = groupsCopy.find((g) => String(g.trip?._id) === String(tripId));
       if (existingGroup) {
-        const alreadyExists = existingGroup.tickets.some((st) => st.serialNumber === t.serialNumber);
-        if (!alreadyExists) existingGroup.tickets.unshift(t);
+        existingGroup.tickets.unshift(t);
       } else {
-        const foundTrip = cachedTrips.find((ctr) => String(ctr._id) === String(tripId));
-        groupsCopy.push({
-          trip: foundTrip || (t.trip && typeof t.trip === 'object' ? t.trip : { _id: tripId, name: 'Offline Trip' }),
-          tickets: [t]
-        });
+        const tripData = cachedTrips.find((ctr) => String(ctr._id) === String(tripId)) || t.trip || { _id: tripId };
+        groupsCopy.unshift({ trip: tripData, tickets: [t] });
       }
     });
 
@@ -116,16 +115,20 @@ export default function TodayTickets() {
   }, []);
 
   const loadFromCache = useCallback(async () => {
-    const cached = await getCachedTickets();
+    const cachedTickets = await getCachedTickets();
     const queue = await getQueue();
-    const pendingQueue = queue.filter((q) => q.status === 'pending' || q.status === 'failed');
+    const pendingItems = queue.filter((q) => q.status === 'pending' || q.status === 'failed');
+    setPendingCount(pendingItems.length);
+
     const cachedTrips = await getCachedFormData('trips') || [];
     const today = new Date();
-    const todayTickets = cached.filter((t) => {
-      if (t.day && t.month && t.year) {
-        return t.day === today.getDate() && t.month === today.getMonth() + 1 && t.year === today.getFullYear();
-      }
-      return false;
+    const todayDay = today.getDate();
+    const todayMonth = today.getMonth() + 1;
+    const todayYear = today.getFullYear();
+
+    const todayTickets = cachedTickets.filter((t) => {
+      const d = new Date(t.createdAt || t._createdAt || 0);
+      return d.getDate() === todayDay && d.getMonth() + 1 === todayMonth && d.getFullYear() === todayYear;
     });
 
     const cachedAssignedTrips = await getCachedFormData('assigned_trips') || [];
@@ -139,7 +142,7 @@ export default function TodayTickets() {
     });
 
     const serverGroups = Object.values(grouped);
-    const merged = mergePendingTickets(serverGroups, pendingQueue, cachedTrips);
+    const merged = mergePendingTickets(serverGroups, pendingItems, cachedTrips);
     setGroups(merged);
   }, [mergePendingTickets]);
 
@@ -162,7 +165,6 @@ export default function TodayTickets() {
         setAssignedTrips(myTrips);
         await cacheFormData('assigned_trips', myTrips);
 
-        // Schedule local reminder — only once per day
         if (myTrips.length > 0 && !notificationFiredRef.current) {
           const todayKey = `notif_fired_${today}`;
           const alreadyFired = await AsyncStorage.getItem(todayKey).catch(() => null);
@@ -202,8 +204,6 @@ export default function TodayTickets() {
     } else {
       await loadFromCache();
     }
-    // Only show the full skeleton on the very first load.
-    // Subsequent re-fetches (focus, tickets-updated) just update data silently.
     if (isFirstLoadRef.current) {
       isFirstLoadRef.current = false;
     }
@@ -218,7 +218,6 @@ export default function TodayTickets() {
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('tickets-updated', async () => {
-      // Show a subtle syncing indicator instead of the full skeleton loader
       setSyncing(true);
       await fetchData();
       setSyncing(false);
@@ -234,16 +233,6 @@ export default function TodayTickets() {
   const hasAssignedTrips = assignedTrips.length > 0 || groups.length > 0;
   const totalTicketsCount = groups.reduce((acc, g) => acc + (g.tickets?.length || 0), 0);
 
-  // Route: Super Admin Dashboard
-  if (isSuperAdmin) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: THEME.background }} edges={['top']}>
-        <SuperAdminDashboardView THEME={THEME} onRefresh={onRefresh} refreshing={refreshing} />
-      </SafeAreaView>
-    );
-  }
-
-  // Route: Photographer Home
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: THEME.background }} edges={['top']}>
       <PhotographerHomeView
@@ -263,4 +252,16 @@ export default function TodayTickets() {
       />
     </SafeAreaView>
   );
+}
+
+// ── Entry point — routes by role ───────────────────────────────────────────────
+export default function TodayTickets() {
+  const { THEME } = useTheme();
+  const { user, isSuperAdmin, isDelivery } = useAuth();
+
+  if (isSuperAdmin) {
+    return <SuperAdminScreen THEME={THEME} />;
+  }
+
+  return <PhotographerScreen THEME={THEME} user={user} isDelivery={isDelivery} />;
 }

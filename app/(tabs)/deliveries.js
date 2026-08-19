@@ -1,40 +1,21 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
   View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl,
-  TouchableOpacity, TextInput, Modal, ScrollView, Platform, KeyboardAvoidingView,
-  Alert, Linking
+  TouchableOpacity, TextInput, Modal, ScrollView, Platform, Linking
 } from 'react-native';
 import { taskService, galleryAccessService, supplierService, photographerService } from '../../src/services/services';
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
 import { useAuth } from '../../src/context/AuthContext';
-import {
-  Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle,
-  Search, MapPin, BookOpen, Package,
-  Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone,
-  Link as LinkIcon, Image as ImageIcon
-} from 'lucide-react-native';
+import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, Search, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 import { SkeletonCard } from '../../src/components/SkeletonLoader';
+import { CompletionModal, GalleryModal } from '../../src/components/DeliveryModals';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const formatTime = (t) => {
   if (!t) return '';
   return t;
-};
-
-const getTaskDeliveryDate = (t) => {
-  const ti = t.ticketInfo || {};
-  const ticket = t.ticket || {};
-  const year = ti.year || ticket.year || (t.createdAt ? new Date(t.createdAt).getFullYear() : new Date().getFullYear());
-  const month = ti.month || ticket.month || (t.createdAt ? (new Date(t.createdAt).getMonth() + 1) : (new Date().getMonth() + 1));
-  const day = ti.day || ticket.day || (t.createdAt ? new Date(t.createdAt).getDate() : new Date().getDate());
-  
-  const tripDate = new Date(year, month - 1, day);
-  if (ti.deliveryDate === 'tomorrow') {
-    tripDate.setDate(tripDate.getDate() + 1);
-  }
-  return tripDate.toLocaleDateString('en-CA'); // YYYY-MM-DD
 };
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -46,17 +27,17 @@ const STATUS_CONFIG = {
 };
 
 // ─── Pill chip ────────────────────────────────────────────────────────────────
-function Chip({ label, color, bg, Icon }) {
+const Chip = memo(function Chip({ label, color, bg, Icon }) {
   return (
     <View style={{ backgroundColor: bg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {Icon && <Icon size={11} color={color} />}
       <Text style={{ color, fontSize: 11, fontWeight: '700' }}>{label}</Text>
     </View>
   );
-}
+});
 
 // ─── Detail row ───────────────────────────────────────────────────────────────
-function DetailRow({ Icon, label, value, THEME, color }) {
+const DetailRow = memo(function DetailRow({ Icon, label, value, THEME, color }) {
   if (!value && value !== 0) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
@@ -65,10 +46,10 @@ function DetailRow({ Icon, label, value, THEME, color }) {
       <Text style={{ fontSize: 12, color: color || THEME.text, fontWeight: '700', flex: 1 }}>{value}</Text>
     </View>
   );
-}
+});
 
 // ─── Task Card ────────────────────────────────────────────────────────────────
-function TaskCard({ task, onAction, actionLoading, THEME, styles, currentUserId, userRole, onPhonePress }) {
+const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, styles, currentUserId, userRole, onPhonePress }) {
   const ti = task.ticketInfo || {};
   const statusConf = STATUS_CONFIG[task.status] || STATUS_CONFIG.pending;
   const dm = ti.deliveryMethods || {};
@@ -318,314 +299,8 @@ function TaskCard({ task, onAction, actionLoading, THEME, styles, currentUserId,
       </View>
     </View>
   );
-}
+});
 
-// ─── Completion Modal (mirrors portal DeliveryModal) ──────────────────────────
-function CompletionModal({ task, THEME, styles, onClose, onConfirm }) {
-  const ti = task?.ticketInfo || {};
-  const [cash, setCash] = useState(String(ti.rest || 0));
-  const [notes, setNotes] = useState('');
-  // Default: false if there is unpaid balance, true if fully paid
-  const [unlockGallery, setUnlockGallery] = useState(!(ti.rest > 0));
-
-  return (
-    <Modal visible={!!task} transparent animationType="fade">
-      <KeyboardAvoidingView
-        style={styles.modalOverlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={[styles.modalContent, { maxHeight: '90%' }]}>
-
-          {/* Header — emerald gradient + title */}
-          <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <CheckCircle2 size={20} color="#10B981" />
-              <Text style={[styles.modalTitle, { color: THEME.text }]}>إتمام التوصيل</Text>
-            </View>
-            <Text style={{ fontSize: 13, color: THEME.textMuted, marginTop: 2 }}>
-              {ti.hotel} — #{ti.roomNumber}
-            </Text>
-          </View>
-
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-
-            {/* Collect balance block (only if rest > 0) */}
-            {ti.rest > 0 && (
-              <View style={styles.collectBlock}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <Text style={{ fontWeight: '700', color: '#EF4444', fontSize: 14 }}>المبلغ المراد تحصيله</Text>
-                  <Text style={{ fontSize: 22, fontWeight: '900', color: '#EF4444' }}>{ti.rest} {ti.currency}</Text>
-                </View>
-                <Text style={styles.fieldLabel}>المبلغ المستلم نقداً</Text>
-                <View style={[styles.inputWrapper, { marginTop: 4 }]}>
-                  <TextInput
-                    style={styles.input}
-                    value={cash}
-                    onChangeText={(val) => {
-                      setCash(val);
-                      const numVal = Number(val) || 0;
-                      if (numVal >= (ti.rest || 0)) {
-                        setUnlockGallery(true);
-                      } else {
-                        setUnlockGallery(false);
-                      }
-                    }}
-                    keyboardType="numeric"
-                    placeholder="0"
-                    placeholderTextColor={THEME.textMuted}
-                  />
-                </View>
-              </View>
-            )}
-
-            {/* Notes */}
-            <View>
-              <Text style={styles.fieldLabel}>ملاحظات (اختياري)</Text>
-              <View style={[styles.inputWrapper, { height: 90, alignItems: 'flex-start', paddingVertical: 10, marginTop: 4 }]}>
-                <TextInput
-                  style={[styles.input, { height: '100%', textAlignVertical: 'top' }]}
-                  value={notes}
-                  onChangeText={setNotes}
-                  placeholder="أي ملاحظات حول التوصيل..."
-                  placeholderTextColor={THEME.textMuted}
-                  multiline
-                />
-              </View>
-            </View>
-
-            {/* Unlock Gallery */}
-            <TouchableOpacity
-              style={[styles.galleryRow, { backgroundColor: unlockGallery ? 'rgba(16,185,129,0.08)' : THEME.bg, borderColor: unlockGallery ? 'rgba(16,185,129,0.3)' : THEME.border }]}
-              onPress={() => setUnlockGallery(p => !p)}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.checkbox, { borderColor: unlockGallery ? '#10B981' : THEME.border, backgroundColor: unlockGallery ? '#10B981' : 'transparent' }]}>
-                {unlockGallery && <Check size={13} color="#FFF" />}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: THEME.text }}>فتح صلاحية المعرض</Text>
-                <Text style={{ fontSize: 12, color: THEME.textMuted, marginTop: 2 }}>قم بالتحديد للسماح للعميل بمشاهدة صوره عبر الإنترنت.</Text>
-              </View>
-            </TouchableOpacity>
-
-          </ScrollView>
-
-          {/* Buttons */}
-          <View style={[styles.btnRow, { borderTopColor: THEME.border }]}>
-            <TouchableOpacity style={[styles.cancelBtn, { borderColor: THEME.border }]} onPress={onClose}>
-              <Text style={{ color: THEME.text, fontWeight: '700', fontSize: 14 }}>إلغاء</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.confirmBtn]}
-              onPress={() => onConfirm(task._id, {
-                cashCollected: Number(cash),
-                deliveryNotes: notes,
-                unlockGallery
-              })}
-            >
-              <Check size={16} color="#FFF" />
-              <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>تأكيد التوصيل</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
-// ─── Gallery Modal ────────────────────────────────────────────────────────────
-function GalleryModal({ task, THEME, styles, onClose, onToggle, loading }) {
-  if (!task || !task.ticket?.gallery) return null;
-  const isLocked = !task.ticket.gallery.accessEnabled;
-
-  return (
-    <Modal visible={!!task} transparent animationType="fade">
-      <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.modalContent, { maxHeight: '90%' }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <AlertCircle size={20} color="#3B82F6" />
-              <Text style={[styles.modalTitle, { color: THEME.text }]}>إدارة المعرض</Text>
-            </View>
-            <Text style={{ fontSize: 13, color: THEME.textMuted, marginTop: 2 }}>
-              {task.ticketInfo?.serialNumber} — {task.ticketInfo?.clientName || 'عميل'}
-            </Text>
-          </View>
-
-          <View style={{ padding: 20, gap: 16 }}>
-            <View style={{ backgroundColor: THEME.bg, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: THEME.border, alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: isLocked ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)', alignItems: 'center', justifyContent: 'center' }}>
-                {isLocked ? <AlertCircle size={24} color="#EF4444" /> : <CheckCircle2 size={24} color="#10B981" />}
-              </View>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: THEME.text }}>
-                {isLocked ? 'المعرض مغلق' : 'المعرض مفتوح'}
-              </Text>
-              <Text style={{ textAlign: 'center', color: THEME.textMuted, fontSize: 13 }}>
-                {isLocked 
-                  ? 'لا يمكن للعميل تصفح أو تحميل صوره. قم بفتح المعرض بمجرد استلام المبلغ.' 
-                  : 'يمكن للعميل حالياً تصفح وتحميل صوره بكل سهولة.'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.btnRow, { borderTopColor: THEME.border }]}>
-            <TouchableOpacity style={[styles.cancelBtn, { borderColor: THEME.border }]} onPress={onClose} disabled={loading}>
-              <Text style={{ color: THEME.text, fontWeight: '700', fontSize: 14 }}>إغلاق</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.confirmBtn, { backgroundColor: isLocked ? '#10B981' : '#EF4444', borderColor: isLocked ? '#10B981' : '#EF4444' }]}
-              onPress={() => onToggle(task.ticket.gallery._id, task.ticket.gallery.accessEnabled)}
-              disabled={loading}
-            >
-              {loading ? <ActivityIndicator color="#FFF" size="small" /> : (
-                <>
-                  {isLocked ? <Check size={16} color="#FFF" /> : <XCircle size={16} color="#FFF" />}
-                  <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>
-                    {isLocked ? 'فتح المعرض' : 'إغلاق المعرض'}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
-function MobileSelect({ label, value, options, onSelect, placeholder, THEME, Icon }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  
-  const selectedOption = options.find(o => String(o.value) === String(value));
-  const filteredOptions = options.filter(opt => 
-    (opt.label || '').toLowerCase().includes(search.toLowerCase())
-  );
-
-  return (
-    <>
-      <TouchableOpacity 
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: THEME.surface,
-          borderColor: THEME.border,
-          borderWidth: 1,
-          borderRadius: 8,
-          paddingHorizontal: 10,
-          height: 38,
-          flex: 1,
-          gap: 6
-        }} 
-        activeOpacity={0.7} 
-        onPress={() => { setSearch(''); setOpen(true); }}
-      >
-        {Icon && <Icon size={14} color={THEME.textMuted} />}
-        <Text style={{ color: selectedOption ? THEME.text : THEME.textMuted, fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </Text>
-        <Text style={{ color: THEME.textMuted, fontSize: 10 }}>▼</Text>
-      </TouchableOpacity>
-
-      <Modal visible={open} transparent animationType="fade">
-        <TouchableOpacity 
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.60)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 20
-          }} 
-          activeOpacity={1} 
-          onPress={() => setOpen(false)}
-        >
-          <View
-            style={{
-              backgroundColor: THEME.surface,
-              borderRadius: 16,
-              width: '100%',
-              maxHeight: '70%',
-              padding: 16,
-              borderWidth: 1,
-              borderColor: THEME.border
-            }}
-            onStartShouldSetResponder={() => true}
-          >
-            <Text style={{ fontSize: 16, fontWeight: '800', color: THEME.text, marginBottom: 12 }}>{label}</Text>
-
-            <View style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: THEME.bg,
-              borderWidth: 1,
-              borderColor: THEME.border,
-              borderRadius: 8,
-              height: 40,
-              paddingHorizontal: 10,
-              marginBottom: 12
-            }}>
-              <TextInput
-                style={{ flex: 1, color: THEME.text, fontSize: 14, fontWeight: '600', height: '100%' }}
-                placeholder="بحث..."
-                placeholderTextColor={THEME.textMuted}
-                value={search}
-                onChangeText={setSearch}
-              />
-            </View>
-
-            <ScrollView style={{ maxHeight: 250 }}>
-              {filteredOptions.length === 0 ? (
-                <Text style={{ color: THEME.textMuted, textAlign: 'center', marginVertical: 20 }}>لم يتم العثور على نتائج</Text>
-              ) : (
-                filteredOptions.map(opt => {
-                  const isSelected = String(value) === String(opt.value);
-                  return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      style={{
-                        paddingVertical: 12,
-                        paddingHorizontal: 10,
-                        borderBottomWidth: 1,
-                        borderBottomColor: THEME.border,
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: isSelected ? 'rgba(16,185,129,0.08)' : 'transparent'
-                      }}
-                      onPress={() => { onSelect(opt.value); setOpen(false); }}
-                    >
-                      <Text style={{
-                        fontSize: 14,
-                        color: isSelected ? '#10B981' : THEME.text,
-                        fontWeight: isSelected ? '700' : '500'
-                      }}>
-                        {opt.label}
-                      </Text>
-                      {isSelected && <Text style={{ color: '#10B981', fontWeight: 'bold' }}>✓</Text>}
-                    </TouchableOpacity>
-                  );
-                })
-              )}
-            </ScrollView>
-            
-            <TouchableOpacity 
-              style={{
-                marginTop: 12,
-                paddingVertical: 10,
-                backgroundColor: THEME.border,
-                borderRadius: 8,
-                alignItems: 'center'
-              }}
-              onPress={() => setOpen(false)}
-            >
-              <Text style={{ color: THEME.text, fontWeight: '700', fontSize: 13 }}>إغلاق</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-    </>
-  );
-}
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function DeliveriesDashboard() {

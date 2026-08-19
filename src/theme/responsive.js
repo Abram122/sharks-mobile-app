@@ -9,7 +9,7 @@
  *
  *   style={{ fontSize: rf(16), padding: rs(12), height: verticalScale(48) }}
  */
-import { Dimensions, PixelRatio } from 'react-native';
+import { Dimensions } from 'react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 

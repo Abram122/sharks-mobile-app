@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect, useMemo, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const THEME_COLORS = {
@@ -62,14 +62,22 @@ export function ThemeProvider({ children }) {
     });
   }, []);
 
-  const toggleTheme = async () => {
-    const newTheme = themeName === 'light' ? 'dark' : 'light';
-    setThemeName(newTheme);
-    await AsyncStorage.setItem('app_theme', newTheme);
-  };
+  const toggleTheme = useCallback(async () => {
+    setThemeName(prev => {
+      const newTheme = prev === 'light' ? 'dark' : 'light';
+      AsyncStorage.setItem('app_theme', newTheme);
+      return newTheme;
+    });
+  }, []);
+
+  const themeValue = useMemo(() => ({
+    themeName,
+    toggleTheme,
+    THEME: THEME_COLORS[themeName]
+  }), [themeName, toggleTheme]);
 
   return (
-    <ThemeContext.Provider value={{ themeName, toggleTheme, THEME: THEME_COLORS[themeName] }}>
+    <ThemeContext.Provider value={themeValue}>
       {children}
     </ThemeContext.Provider>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 import { useTheme } from '../context/ThemeContext';
@@ -7,7 +7,7 @@ import {
   Building2, AlertTriangle, CloudOff, ChevronDown, ChevronUp
 } from 'lucide-react-native';
 
-const TripGroup = React.memo(function TripGroup({ group, onEdit, onPrint }) {
+const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
   const trip = group?.trip;
   const tickets = group?.tickets || [];
   const { THEME } = useTheme();
@@ -69,10 +69,10 @@ const TripGroup = React.memo(function TripGroup({ group, onEdit, onPrint }) {
           ) : (
             safeTickets.map((ticket, idx) => (
               <TicketRow
-                key={ticket._id || idx}
+                key={ticket._id || ticket.serialNumber || idx}
                 ticket={ticket}
-                onEdit={() => onEdit?.(ticket)}
-                onPrint={() => onPrint?.(ticket)}
+                onEdit={onEdit}
+                onPrint={onPrint}
                 THEME={THEME}
                 styles={styles}
               />
@@ -86,7 +86,7 @@ const TripGroup = React.memo(function TripGroup({ group, onEdit, onPrint }) {
 
 export default TripGroup;
 
-function TicketRow({ ticket, onEdit, onPrint, THEME, styles }) {
+const TicketRow = memo(function TicketRow({ ticket, onEdit, onPrint, THEME, styles }) {
   const isPending = ticket._isPending || ticket._isPendingUpdate;
   const isFailed = ticket._syncFailed;
 
@@ -141,18 +141,18 @@ function TicketRow({ ticket, onEdit, onPrint, THEME, styles }) {
 
       {/* Actions */}
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.actionBtn} onPress={onPrint}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => onPrint?.(ticket)}>
           <Printer color={THEME.textMuted} size={18} />
           <Text style={styles.actionText}>طباعة</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, styles.editBtn]} onPress={onEdit}>
+        <TouchableOpacity style={[styles.actionBtn, styles.editBtn]} onPress={() => onEdit?.(ticket)}>
           <Edit color={THEME.primary} size={18} />
           <Text style={[styles.actionText, { color: THEME.primary }]}>تعديل</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
-}
+});
 
 const createStyles = (THEME) => StyleSheet.create({
   container: {
@@ -190,7 +190,7 @@ const createStyles = (THEME) => StyleSheet.create({
 
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
 
-  serial: { fontSize: typography.sm, fontWeight: '800', color: THEME.primary },
+  serial: { fontSize: typography.sm, fontWeight: '800', color: THEME.primary, letterSpacing: 0.8 },
   client: { fontSize: typography.lg, fontWeight: '700', color: THEME.text, textAlign: 'left', marginBottom: 2 },
   hotel: { fontSize: typography.sm, color: THEME.textMuted },
   time: { fontSize: typography.sm, color: THEME.textMuted },
