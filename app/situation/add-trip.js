@@ -203,6 +203,8 @@ export default function AddTripScreen() {
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
+
     for (let i = 0; i < trips.length; i++) {
       if (!trips[i].supplierId) {
         Alert.alert('تنبيه', `يرجى اختيار المورد للرحلة رقم #${i + 1}`);
@@ -236,11 +238,16 @@ export default function AddTripScreen() {
         };
       });
 
-      await tripService.createBulk({ trips: formattedTrips });
-      Alert.alert('نجاح', 'تمت إضافة جميع الرحلات بنجاح!');
+      const response = await tripService.createBulk({ trips: formattedTrips });
+      const msg = response?.data?.message || 'تمت إضافة وتحديث الرحلات بنجاح!';
+      Alert.alert('نجاح', msg);
       setTrips([{ ...EMPTY_TRIP }]);
     } catch (err) {
-      Alert.alert('خطأ', err.response?.data?.message || err.message || 'فشل إضافة الرحلة');
+      const isNetworkError = err.code === 'ECONNABORTED' || err.message?.includes('Network Error') || !err.response;
+      const errorMsg = isNetworkError
+        ? 'حدث بطء أو انقطاع في الاتصال. تم إرسال الطلب، يرجى مراجعة جدول الرحلات للتأكد من وصولها قبل إعادة الإرسال.'
+        : (err.response?.data?.message || err.message || 'فشل حفظ الرحلات');
+      Alert.alert(isNetworkError ? 'تنبيه اتصال' : 'خطأ', errorMsg);
     } finally {
       setSubmitting(false);
     }

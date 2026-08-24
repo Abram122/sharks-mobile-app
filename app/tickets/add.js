@@ -147,7 +147,9 @@ export default function AddTicketScreen() {
             hotelService.getAll(),
           ]);
 
-          loadedTrips = Array.isArray(tripsRes.data?.data) ? tripsRes.data.data : [];
+          const todayDateStr = new Date().toLocaleDateString('en-CA');
+          const rawTrips = Array.isArray(tripsRes.data?.data) ? tripsRes.data.data : [];
+          loadedTrips = rawTrips.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           const loadedTours = Array.isArray(toursRes.data?.data) ? toursRes.data.data : [];
           const loadedPms = Array.isArray(pmRes.data?.data) ? pmRes.data.data : [];
           const loadedRates = Array.isArray(ratesRes.data?.data) ? ratesRes.data.data : [];
@@ -160,6 +162,7 @@ export default function AddTicketScreen() {
           setHotels(loadedHotels);
 
           await cacheFormData('trips', loadedTrips);
+          await cacheFormData('assigned_trips', loadedTrips);
           await cacheFormData('tours', loadedTours);
           await cacheFormData('paymentMethods', loadedPms);
           await cacheFormData('rates', loadedRates);
@@ -173,7 +176,7 @@ export default function AddTicketScreen() {
           const cachedHotels = await getCachedFormData('hotels');
 
           const todayDateStr = new Date().toLocaleDateString('en-CA');
-          loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => !t.tripDate || new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+          loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           setTrips(loadedTrips);
           setTours(Array.isArray(cachedTours) ? cachedTours : []);
           setPaymentMethods(Array.isArray(cachedPms) ? cachedPms : []);
@@ -188,7 +191,7 @@ export default function AddTicketScreen() {
         const cachedHotels = await getCachedFormData('hotels');
 
         const todayDateStr = new Date().toLocaleDateString('en-CA');
-        loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => !t.tripDate || new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+        loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
         setTrips(loadedTrips);
         setTours(Array.isArray(cachedTours) ? cachedTours : []);
         setPaymentMethods(Array.isArray(cachedPms) ? cachedPms : []);

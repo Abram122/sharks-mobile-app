@@ -34,14 +34,7 @@ export const ticketService = {
 export const tripService = {
   getToday: (date) => {
     const todayDate = date || new Date().toLocaleDateString('en-CA');
-    return smartCache.fetch(
-      `trips_today_${todayDate}`,
-      () => api.get('/tickets/trips/today', { params: { date: todayDate } }),
-      {
-        memoryTtl: CACHE_TTL.DYNAMIC.MEMORY,
-        storageTtl: CACHE_TTL.DYNAMIC.STORAGE,
-      }
-    );
+    return api.get('/tickets/trips/today', { params: { date: todayDate } });
   },
   getTomorrow: () => api.get('/tickets/trips/tomorrow'),
   getAll: (params = {}) => {

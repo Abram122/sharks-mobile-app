@@ -131,18 +131,28 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
       return d.getDate() === todayDay && d.getMonth() + 1 === todayMonth && d.getFullYear() === todayYear;
     });
 
+    const todayDateStr = today.toLocaleDateString('en-CA');
     const cachedAssignedTrips = await getCachedFormData('assigned_trips') || [];
-    setAssignedTrips(cachedAssignedTrips.length > 0 ? cachedAssignedTrips : cachedTrips);
+    const validAssignedTrips = cachedAssignedTrips.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+    const validCachedTrips = (cachedTrips || []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+    const effectiveTrips = validAssignedTrips.length > 0 ? validAssignedTrips : validCachedTrips;
+    setAssignedTrips(effectiveTrips);
 
     const grouped = {};
+    // Ensure all assigned trips exist in grouped
+    effectiveTrips.forEach(tr => {
+      const key = String(tr._id || tr.id);
+      grouped[key] = { trip: tr, tickets: [] };
+    });
+
     todayTickets.forEach((t) => {
-      const key = t.trip?._id || t.trip || 'unknown';
+      const key = String(t.trip?._id || t.trip || 'unknown');
       if (!grouped[key]) grouped[key] = { trip: t.trip || { _id: key }, tickets: [] };
       grouped[key].tickets.push(t);
     });
 
     const serverGroups = Object.values(grouped);
-    const merged = mergePendingTickets(serverGroups, pendingItems, cachedTrips);
+    const merged = mergePendingTickets(serverGroups, pendingItems, effectiveTrips);
     setGroups(merged);
   }, [mergePendingTickets]);
 
@@ -164,6 +174,7 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
         const myTrips = Array.isArray(tripsRes.data?.data) ? tripsRes.data.data : [];
         setAssignedTrips(myTrips);
         await cacheFormData('assigned_trips', myTrips);
+        await cacheFormData('trips', myTrips);
 
         if (myTrips.length > 0 && !notificationFiredRef.current) {
           const todayKey = `notif_fired_${today}`;
@@ -185,14 +196,27 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
 
         if (res.data.success) {
           let serverGroups = res.data.data || [];
+
+          // Make sure every assigned trip is present in serverGroups
           if (myTrips.length > 0) {
+            const existingTripIds = new Set(serverGroups.map(g => String(g.trip?._id || g.trip || '')));
+            myTrips.forEach(tr => {
+              const trId = String(tr._id || tr.id);
+              if (!existingTripIds.has(trId)) {
+                serverGroups.push({ trip: tr, tickets: [] });
+                existingTripIds.add(trId);
+              }
+            });
+
+            // Keep groups that are either in myTrips or have tickets
             const myTripIds = new Set(myTrips.map(t => String(t._id || t.id)));
             serverGroups = serverGroups.filter(g => {
               const gTripId = String(g.trip?._id || g.trip || '');
               return myTripIds.has(gTripId) || (g.tickets && g.tickets.length > 0);
             });
           }
-          const merged = mergePendingTickets(serverGroups, pendingItems, cachedTrips);
+
+          const merged = mergePendingTickets(serverGroups, pendingItems, myTrips.length > 0 ? myTrips : cachedTrips);
           setGroups(merged);
           const allTickets = serverGroups.flatMap((g) => g.tickets || []);
           await setCachedTickets(allTickets);

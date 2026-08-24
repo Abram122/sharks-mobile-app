@@ -12,11 +12,12 @@ import { radius, typography, shadows, spacing } from '../theme/tokens';
 import AppHeader from './AppHeader';
 import {
   ShieldCheck, FileText, Ship, PlusCircle, ClipboardList,
-  Users, ChevronRight, Camera, CheckSquare, Layers
+  Users, ChevronRight, Camera, CheckSquare, Layers,
+  TrendingUp, Calendar, ArrowUpRight
 } from 'lucide-react-native';
 
 /**
- * Super Admin Dashboard view — displays live real-time statistics
+ * Super Admin Dashboard view — displays live real-time statistics & revenue
  * cached via smartCache with SWR (Stale-While-Revalidate) for instant rendering.
  */
 function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
@@ -26,7 +27,9 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
     todayTripsCount: 0,
     totalTripsCount: 0,
     photographersCount: 0,
-    totalsByCurrency: {}
+    totalsByCurrency: {},
+    grandTotalEGP: 0,
+    grandNetEGP: 0
   });
   const [loadingStats, setLoadingStats] = useState(true);
 
@@ -44,42 +47,63 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
         cacheKey,
         async () => {
           const [todayTicketsRes, allTicketsRes, tripsRes, phRes] = await Promise.all([
-            ticketService.getAll({ dateFilter: 'today', limit: 1000 }).catch(() => ({ data: [] })),
-            ticketService.getAll({ limit: 1 }).catch(() => ({ data: [] })),
+            ticketService.getAll({ dateFilter: 'today', limit: 100 }).catch(() => ({ data: { data: [] } })),
+            ticketService.getAll({ limit: 1 }).catch(() => ({ data: { pagination: { totalTickets: 0 } } })),
             tripService.getAll().catch(() => ({ data: [] })),
             photographerService.getAll().catch(() => ({ data: [] }))
           ]);
 
-          // Parse tickets
-          const todayTicketsData = todayTicketsRes.data?.tickets || (Array.isArray(todayTicketsRes.data) ? todayTicketsRes.data : todayTicketsRes.data?.data || []);
-          const todayCount = todayTicketsRes.data?.totalTickets ?? todayTicketsData.length;
-          const allTimeCount = allTicketsRes.data?.totalTickets ?? (Array.isArray(allTicketsRes.data) ? allTicketsRes.data.length : 0);
+          // Parse today tickets trip-groups
+          const todayGroups = Array.isArray(todayTicketsRes.data?.data)
+            ? todayTicketsRes.data.data
+            : (Array.isArray(todayTicketsRes.data) ? todayTicketsRes.data : []);
+
+          const allTodayTickets = todayGroups.flatMap(g => g.tickets || []);
+          const todayCount = todayTicketsRes.data?.pagination?.totalTickets ?? allTodayTickets.length;
+          const allTimeCount = allTicketsRes.data?.pagination?.totalTickets ?? (todayCount > 0 ? todayCount : 0);
+
+          // Parse revenue from server globalTotals or fallback to tickets summation
+          let totals = todayTicketsRes.data?.globalTotals?.totalRevenue || {};
+          let grandEGP = Number(todayTicketsRes.data?.globalTotals?.grandTotalEGP) || 0;
+          let grandNet = Number(todayTicketsRes.data?.globalTotals?.grandNetEGP) || 0;
+
+          if (Object.keys(totals).length === 0 && allTodayTickets.length > 0) {
+            totals = {};
+            grandEGP = 0;
+            allTodayTickets.forEach(t => {
+              const curr = t.currency || 'USD';
+              const price = Number(t.price) || 0;
+              totals[curr] = (totals[curr] || 0) + price;
+              grandEGP += Number(t.priceInEGP) || 0;
+            });
+          }
 
           // Parse trips
-          const tripList = Array.isArray(tripsRes.data) ? tripsRes.data : (tripsRes.data?.data || []);
+          const tripList = Array.isArray(tripsRes.data?.data)
+            ? tripsRes.data.data
+            : (Array.isArray(tripsRes.data) ? tripsRes.data : []);
+
           const todayTrips = tripList.filter(t => {
             if (!t.tripDate) return false;
             return new Date(t.tripDate).toLocaleDateString('en-CA') === todayDate;
           });
 
           // Parse photographers
-          const phList = Array.isArray(phRes.data) ? phRes.data : (phRes.data?.data || []);
+          const phList = Array.isArray(phRes.data?.data)
+            ? phRes.data.data
+            : (Array.isArray(phRes.data) ? phRes.data : []);
 
-          // Calculate revenue totals by currency
-          const totals = {};
-          todayTicketsData.forEach(t => {
-            const curr = t.currency || 'USD';
-            const amt = Number(t.price || t.totalAmount || 0);
-            totals[curr] = (totals[curr] || 0) + amt;
-          });
+          const activePhCount = phList.filter(p => !p.partiallyRemoved && p.status === 'Active').length || phList.length;
 
           return {
             todayTicketsCount: todayCount || 0,
             allTimeTicketsCount: allTimeCount || todayCount || 0,
             todayTripsCount: todayTrips.length || 0,
             totalTripsCount: tripList.length || 0,
-            photographersCount: phList.length || 0,
-            totalsByCurrency: totals || {}
+            photographersCount: activePhCount || 0,
+            totalsByCurrency: totals || {},
+            grandTotalEGP: grandEGP || 0,
+            grandNetEGP: grandNet || 0
           };
         },
         {
@@ -96,7 +120,9 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
           todayTripsCount: payload.todayTripsCount ?? 0,
           totalTripsCount: payload.totalTripsCount ?? 0,
           photographersCount: payload.photographersCount ?? 0,
-          totalsByCurrency: payload.totalsByCurrency || {}
+          totalsByCurrency: payload.totalsByCurrency || {},
+          grandTotalEGP: payload.grandTotalEGP || 0,
+          grandNetEGP: payload.grandNetEGP || 0
         });
       }
     } catch (err) {
@@ -116,6 +142,15 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
   };
 
   const styles = useMemo(() => createStyles(THEME), [THEME]);
+
+  const todayFormattedDate = useMemo(() => {
+    return new Date().toLocaleDateString('ar-EG', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: THEME.background }}>
@@ -140,12 +175,15 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.bannerTitle, { color: THEME.text }]}>لوحة تحكم مدير النظام</Text>
-              <Text style={[styles.bannerSub, { color: THEME.textMuted }]}>إدارة التذاكر، الرحلات، المجموعات، والتقارير المالية</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                <Calendar size={13} color={THEME.textMuted} />
+                <Text style={[styles.bannerSub, { color: THEME.textMuted }]}>{todayFormattedDate}</Text>
+              </View>
             </View>
           </View>
         </View>
 
-        {/* Stats Summary Grid */}
+        {/* ── إحصائيات اليوم (Real-time Analytics) ── */}
         <Text style={[styles.sectionHeader, { color: THEME.text }]}>إحصائيات اليوم (Real-time Analytics)</Text>
         {loadingStats && !stats.todayTicketsCount && !stats.totalTripsCount ? (
           <ActivityIndicator color={THEME.primary} style={{ marginVertical: 20 }} />
@@ -185,22 +223,59 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
           </View>
         )}
 
-        {/* Currency Totals Widget */}
-        {Object.keys(stats.totalsByCurrency).length > 0 && (
-          <View style={[styles.currencyCard, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
-            <Text style={[styles.currencyTitle, { color: THEME.primary }]}>إيرادات تذاكر اليوم حسب العملة:</Text>
-            <View style={styles.currencyRow}>
-              {Object.entries(stats.totalsByCurrency).map(([curr, sum]) => (
-                <View key={curr} style={[styles.currencyChip, { backgroundColor: THEME.success + '15' }]}>
-                  <Text style={[styles.currLabel, { color: THEME.success }]}>{curr}: {Number(sum).toLocaleString()}</Text>
-                </View>
-              ))}
+        {/* ── إيرادات اليوم الحقيقية (Today's Real Revenue Breakdown) ── */}
+        <View style={[styles.revenueBox, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
+          <View style={styles.revenueHeaderRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={[styles.revIconCircle, { backgroundColor: THEME.success + '20' }]}>
+                <TrendingUp size={18} color={THEME.success} />
+              </View>
+              <View>
+                <Text style={[styles.revenueSectionTitle, { color: THEME.text }]}>إيرادات اليوم الفعلية</Text>
+                <Text style={[styles.revenueSectionSubtitle, { color: THEME.textMuted }]}>
+                  {stats.todayTicketsCount > 0 ? `مجمعة من ${stats.todayTicketsCount} تذكرة مسجلة` : 'لا توجد تذاكر مسجلة اليوم حتى الآن'}
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
 
-        {/* Quick Action Navigation Hub */}
-        <Text style={[styles.sectionHeader, { color: THEME.text, marginTop: spacing.md }]}>مركز التحكم والأوامر (Command Hub)</Text>
+            <TouchableOpacity
+              style={[styles.viewDetailsBtn, { backgroundColor: THEME.primary + '15' }]}
+              onPress={() => router.push('/tickets/manage')}
+            >
+              <Text style={[styles.viewDetailsBtnText, { color: THEME.primary }]}>عرض الكل</Text>
+              <ArrowUpRight size={14} color={THEME.primary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Grand Total EGP Banner */}
+          {stats.grandTotalEGP > 0 && (
+            <View style={[styles.grandEgpCard, { backgroundColor: THEME.primary + '10', borderColor: THEME.primary + '30' }]}>
+              <Text style={[styles.grandEgpLabel, { color: THEME.textMuted }]}>الإجمالي العام المجمع:</Text>
+              <Text style={[styles.grandEgpValue, { color: THEME.primary }]}>
+                {stats.grandTotalEGP.toLocaleString()} <Text style={{ fontSize: typography.sm, fontWeight: '700' }}>EGP</Text>
+              </Text>
+            </View>
+          )}
+
+          {/* Currency Breakdown Chips */}
+          <View style={styles.currencyChipsGrid}>
+            {Object.keys(stats.totalsByCurrency).length === 0 ? (
+              <Text style={[styles.noRevenueText, { color: THEME.textMuted }]}>
+                0.00 USD / EGP
+              </Text>
+            ) : (
+              Object.entries(stats.totalsByCurrency).map(([curr, sum]) => (
+                <View key={curr} style={[styles.currencyPill, { backgroundColor: THEME.background, borderColor: THEME.border }]}>
+                  <Text style={[styles.currName, { color: THEME.textMuted }]}>{curr}</Text>
+                  <Text style={[styles.currSum, { color: THEME.success }]}>{Number(sum).toLocaleString()}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+
+        {/* ── Quick Action Command Hub ── */}
+        <Text style={[styles.sectionHeader, { color: THEME.text, marginTop: spacing.lg }]}>مركز التحكم والأوامر (Command Hub)</Text>
 
         <TouchableOpacity
           style={[styles.hubCard, { backgroundColor: THEME.surface, borderColor: THEME.border }]}
@@ -292,21 +367,104 @@ function SuperAdminDashboardView({ THEME, onRefresh, refreshing }) {
 
 function createStyles(THEME) {
   return StyleSheet.create({
-    bannerCard: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, ...shadows.sm },
+    bannerCard: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, ...shadows.sm },
     badgeIcon: { width: 48, height: 48, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
-    bannerTitle: { fontSize: typography.lg, fontWeight: '900' },
-    bannerSub: { fontSize: typography.xs, marginTop: 2 },
+    bannerTitle: { fontSize: typography.base, fontWeight: '900' },
+    bannerSub: { fontSize: typography.xs },
     sectionHeader: { fontSize: typography.base, fontWeight: '800', marginBottom: 8 },
-    statsGrid: { flexDirection: 'row', gap: 10, marginBottom: spacing.md },
-    statCard: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, alignItems: 'center', ...shadows.sm },
-    statIconBox: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 6 },
-    statValue: { fontSize: typography.xl, fontWeight: '900' },
-    statLabel: { fontSize: typography.xs, fontWeight: '700', textAlign: 'center' },
-    currencyCard: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
-    currencyTitle: { fontSize: typography.sm, fontWeight: '800' },
-    currencyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-    currencyChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-    currLabel: { fontSize: typography.xs, fontWeight: '800' },
+    statsGrid: { flexDirection: 'row', gap: 8, marginBottom: spacing.md },
+    statCard: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, alignItems: 'center', ...shadows.sm },
+    statIconBox: { width: 34, height: 34, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
+    statValue: { fontSize: typography.lg, fontWeight: '900' },
+    statLabel: { fontSize: 10, fontWeight: '700', textAlign: 'center' },
+
+    revenueBox: {
+      borderWidth: 1,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+      gap: 12,
+      ...shadows.sm
+    },
+    revenueHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+    },
+    revIconCircle: {
+      width: 36,
+      height: 36,
+      borderRadius: radius.full,
+      justifyContent: 'center',
+      alignItems: 'center'
+    },
+    revenueSectionTitle: {
+      fontSize: typography.base,
+      fontWeight: '800'
+    },
+    revenueSectionSubtitle: {
+      fontSize: typography.xs,
+      fontWeight: '600'
+    },
+    viewDetailsBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: radius.full
+    },
+    viewDetailsBtnText: {
+      fontSize: typography.xs,
+      fontWeight: '800'
+    },
+
+    grandEgpCard: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderRadius: radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 10
+    },
+    grandEgpLabel: {
+      fontSize: typography.xs,
+      fontWeight: '700'
+    },
+    grandEgpValue: {
+      fontSize: typography.lg,
+      fontWeight: '900'
+    },
+
+    currencyChipsGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8
+    },
+    currencyPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.md,
+      borderWidth: 1
+    },
+    currName: {
+      fontSize: typography.xs,
+      fontWeight: '700'
+    },
+    currSum: {
+      fontSize: typography.sm,
+      fontWeight: '900'
+    },
+    noRevenueText: {
+      fontSize: typography.xs,
+      fontWeight: '600',
+      paddingVertical: 4
+    },
+
     hubCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, ...shadows.sm },
     hubIcon: { width: 44, height: 44, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
     hubTitle: { fontSize: typography.base, fontWeight: '800' },
