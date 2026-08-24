@@ -301,6 +301,140 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
   );
 });
 
+// ─── Mobile Select Component ───────────────────────────────────────────────────
+function MobileSelect({ label, value, options = [], onSelect, placeholder, THEME, Icon }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const selectedOption = options.find(o => String(o.value) === String(value));
+  const filteredOptions = options.filter(opt =>
+    (opt.label || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <>
+      <TouchableOpacity
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: THEME.surface,
+          borderColor: THEME.border,
+          borderWidth: 1,
+          borderRadius: 8,
+          paddingHorizontal: 10,
+          height: 38,
+          flex: 1,
+          gap: 6
+        }}
+        activeOpacity={0.7}
+        onPress={() => { setSearch(''); setOpen(true); }}
+      >
+        {Icon && <Icon size={14} color={THEME.textMuted} />}
+        <Text style={{ color: selectedOption ? THEME.text : THEME.textMuted, fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </Text>
+        <Text style={{ color: THEME.textMuted, fontSize: 10 }}>▼</Text>
+      </TouchableOpacity>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.60)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20
+          }}
+          activeOpacity={1}
+          onPress={() => setOpen(false)}
+        >
+          <View
+            style={{
+              backgroundColor: THEME.surface,
+              borderRadius: 16,
+              width: '100%',
+              maxHeight: '70%',
+              padding: 16,
+              borderWidth: 1,
+              borderColor: THEME.border
+            }}
+            onStartShouldSetResponder={() => true}
+          >
+            <Text style={{ fontSize: 16, fontWeight: '800', color: THEME.text, marginBottom: 12 }}>{label}</Text>
+
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: THEME.bg,
+              borderWidth: 1,
+              borderColor: THEME.border,
+              borderRadius: 8,
+              height: 40,
+              paddingHorizontal: 10,
+              marginBottom: 12
+            }}>
+              <TextInput
+                style={{ flex: 1, color: THEME.text, fontSize: 14, fontWeight: '600', height: '100%', textAlign: 'right' }}
+                placeholder="بحث..."
+                placeholderTextColor={THEME.textMuted}
+                value={search}
+                onChangeText={setSearch}
+              />
+            </View>
+
+            <ScrollView style={{ maxHeight: 250 }} keyboardShouldPersistTaps="handled">
+              {filteredOptions.length === 0 ? (
+                <Text style={{ color: THEME.textMuted, textAlign: 'center', marginVertical: 20 }}>لم يتم العثور على نتائج</Text>
+              ) : (
+                filteredOptions.map((opt, index) => {
+                  const isSelected = String(value) === String(opt.value);
+                  return (
+                    <TouchableOpacity
+                      key={opt.value !== undefined && opt.value !== null && opt.value !== '' ? String(opt.value) : `opt_${index}`}
+                      style={{
+                        paddingVertical: 12,
+                        paddingHorizontal: 10,
+                        borderBottomWidth: 1,
+                        borderBottomColor: THEME.border,
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        backgroundColor: isSelected ? 'rgba(16,185,129,0.08)' : 'transparent'
+                      }}
+                      onPress={() => { onSelect(opt.value); setOpen(false); }}
+                    >
+                      <Text style={{
+                        fontSize: 14,
+                        color: isSelected ? '#10B981' : THEME.text,
+                        fontWeight: isSelected ? '700' : '500'
+                      }}>
+                        {opt.label}
+                      </Text>
+                      {isSelected && <Text style={{ color: '#10B981', fontWeight: 'bold' }}>✓</Text>}
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </ScrollView>
+
+            <TouchableOpacity
+              style={{
+                marginTop: 12,
+                paddingVertical: 10,
+                backgroundColor: THEME.border,
+                borderRadius: 8,
+                alignItems: 'center'
+              }}
+              onPress={() => setOpen(false)}
+            >
+              <Text style={{ color: THEME.text, fontWeight: '700', fontSize: 13 }}>إغلاق</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </>
+  );
+}
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function DeliveriesDashboard() {
