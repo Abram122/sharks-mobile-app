@@ -18,6 +18,33 @@ const formatTime = (t) => {
   return t;
 };
 
+const getTaskDeliveryDate = (t) => {
+  if (!t) return null;
+  const ti = t.ticketInfo || {};
+  const ticket = (t.ticket && typeof t.ticket === 'object') ? t.ticket : {};
+  if (ti.deliveryDate && ti.deliveryDate !== 'today' && ti.deliveryDate !== 'tomorrow' && !isNaN(Date.parse(ti.deliveryDate))) {
+    return new Date(ti.deliveryDate).toLocaleDateString('en-CA');
+  }
+  const year = ti.year || ticket.year;
+  const month = ti.month || ticket.month;
+  const day = ti.day || ticket.day;
+  if (year && month && day) {
+    const tripDate = new Date(year, month - 1, day);
+    if (ti.deliveryDate === 'tomorrow') {
+      tripDate.setDate(tripDate.getDate() + 1);
+    }
+    return tripDate.toLocaleDateString('en-CA');
+  }
+  if (t.createdAt) {
+    const crDate = new Date(t.createdAt);
+    if (ti.deliveryDate === 'tomorrow') {
+      crDate.setDate(crDate.getDate() + 1);
+    }
+    return crDate.toLocaleDateString('en-CA');
+  }
+  return null;
+};
+
 // ─── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
   pending:      { label: 'Pending',     color: '#6B7280', bg: 'rgba(107,114,128,0.12)' },
@@ -651,6 +678,11 @@ export default function DeliveriesDashboard() {
       const assignedCount = deliveryRunnerTasks.filter(t => {
         if (t.status !== 'ready' && t.status !== 'in-progress') return false;
         
+        if (completedSearchDate) {
+          const taskDate = getTaskDeliveryDate(t);
+          if (taskDate !== completedSearchDate) return false;
+        }
+
         if (selectedLeader) {
           const leaderId = t.ticket?.tripLeader?._id?.toString() 
               || t.ticket?.tripLeader?.toString()
@@ -669,8 +701,7 @@ export default function DeliveriesDashboard() {
         if (t.status !== 'completed') return false;
         
         if (completedSearchDate) {
-          if (!t.completedAt) return false;
-          const compDate = new Date(t.completedAt).toLocaleDateString('en-CA');
+          const compDate = t.completedAt ? new Date(t.completedAt).toLocaleDateString('en-CA') : getTaskDeliveryDate(t);
           if (compDate !== completedSearchDate) return false;
         }
         if (selectedLeader) {
@@ -711,16 +742,17 @@ export default function DeliveriesDashboard() {
       // NOTE: API already filters by assignedDeliverer so all tasks belong to current user
       if (activeTab === 'assigned') {
         result = deliveryRunnerTasks.filter(t => t.status === 'ready' || t.status === 'in-progress');
+        if (completedSearchDate) {
+          result = result.filter(t => getTaskDeliveryDate(t) === completedSearchDate);
+        }
       } else if (activeTab === 'completed') {
         result = deliveryRunnerTasks.filter(t => t.status === 'completed');
-      }
-      
-      if (completedSearchDate && activeTab === 'completed') {
-        result = result.filter(t => {
-          if (!t.completedAt) return false;
-          const compDate = new Date(t.completedAt).toLocaleDateString('en-CA');
-          return compDate === completedSearchDate;
-        });
+        if (completedSearchDate) {
+          result = result.filter(t => {
+            const compDate = t.completedAt ? new Date(t.completedAt).toLocaleDateString('en-CA') : getTaskDeliveryDate(t);
+            return compDate === completedSearchDate;
+          });
+        }
       }
 
       if (selectedLeader) {
