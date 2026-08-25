@@ -169,6 +169,7 @@ function RootLayoutInner() {
 
   return (
     <>
+      <StatusBar hidden={true} style="light" />
       <Stack
         screenOptions={{
           headerShown: false,

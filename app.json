@@ -20,10 +20,8 @@
     },
     "scheme": "sharks",
     "statusBar": {
-      "hidden": true
-    },
-    "androidNavigationBar": {
-      "visible": "sticky-immersive"
+      "barStyle": "light-content",
+      "backgroundColor": "#0f4c81"
     },
     "notification": {
       "icon": "./assets/logo_white.png",
