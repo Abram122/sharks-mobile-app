@@ -21,7 +21,7 @@ function SuperAdminScreen({ THEME }) {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = () => setRefreshing(r => !r);
   return (
-    <View style={{ flex: 1, backgroundColor: THEME.background }}>
+    <View style={{ flex: 1, backgroundColor: THEME.bg }}>
       <SuperAdminDashboardView THEME={THEME} onRefresh={onRefresh} refreshing={refreshing} />
     </View>
   );
@@ -253,7 +253,7 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
   const totalTicketsCount = groups.reduce((acc, g) => acc + (g.tickets?.length || 0), 0);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: THEME.background }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: THEME.bg }} edges={['top']}>
       <PhotographerHomeView
         groups={groups}
         loading={loading}
