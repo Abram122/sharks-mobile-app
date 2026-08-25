@@ -39,12 +39,6 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
   const notificationFiredRef = useRef(false);
   const isFirstLoadRef = useRef(true);
 
-  useEffect(() => {
-    if (isDelivery) {
-      router.replace('/(tabs)/deliveries');
-    }
-  }, [isDelivery]);
-
   const checkNetwork = async () => {
     const state = await Network.getNetworkStateAsync();
     return state.isConnected ?? true;

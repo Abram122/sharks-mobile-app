@@ -111,7 +111,7 @@ function RootLayoutInner() {
   // ─── Push Notifications ─────────────────────────────────────────────────────
   useEffect(() => {
     if (user) {
-      notificationService.registerForPushNotifications();
+      notificationService.registerForPushNotifications().catch(() => {});
     }
   }, [user]);
 

@@ -37,9 +37,9 @@ function SuperAdminTabBar({ THEME }) {
   const pathname = usePathname();
 
   const tabs = [
-    { label: 'الرئيسية',  icon: Home,          route: '/',                      matches: ['/'] },
+    { label: 'الرئيسية',  icon: Home,          route: '/(tabs)',                matches: ['/', '/(tabs)', '/(tabs)/index'] },
     { label: 'التذاكر',   icon: FileText,       route: '/tickets/manage',        matches: ['/tickets/manage', '/tickets'] },
-    { label: 'المعرض',    icon: Camera,         route: '/gallery-access',        matches: ['/gallery-access', '/(tabs)/gallery-access'] },
+    { label: 'المعرض',    icon: Camera,         route: '/(tabs)/gallery-access', matches: ['/gallery-access', '/(tabs)/gallery-access'] },
     { label: 'رحلة+',     icon: PlusCircle,     route: '/situation/add-trip',    matches: ['/situation/add-trip'] },
     { label: 'الرحلات',   icon: Ship,           route: '/situation/manage-trips',matches: ['/situation/manage-trips', '/situation'] },
   ];
