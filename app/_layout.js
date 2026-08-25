@@ -180,6 +180,7 @@ function RootLayoutInner() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen
           name="tickets/add"
           options={{ headerShown: false }}
@@ -218,7 +219,6 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
-          <StatusBar hidden={true} style="auto" />
           <RootLayoutInner />
         </AuthProvider>
       </ThemeProvider>

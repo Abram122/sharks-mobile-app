@@ -12,7 +12,6 @@ import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check,
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
-import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 
 const EMPTY_TRIP = {
   supplierId: '',
@@ -660,7 +659,6 @@ export default function AddTripScreen() {
           </TouchableOpacity>
         </ScrollView>
       )}
-      <UniversalBottomNav />
     </SafeAreaView>
   );
 }

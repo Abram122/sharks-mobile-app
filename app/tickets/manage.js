@@ -18,7 +18,6 @@ import {
   Building2, ChevronDown, ChevronUp, Check, RotateCcw, Anchor
 } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
-import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 import { blePrinter } from '../../src/services/blePrinter';
 import SubHeader from '../../src/components/SubHeader';
 import { getCachedFormData, cacheFormData } from '../../src/services/offlineStorage';
@@ -1075,7 +1074,6 @@ export default function ManageTicketsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-      <UniversalBottomNav />
     </SafeAreaView>
   );
 }
