@@ -45,7 +45,7 @@ function SuperAdminTabBar({ THEME }) {
   ];
 
   return (
-    <View style={[styles.tabBar, { backgroundColor: THEME.surface, borderTopColor: THEME.border }]}>
+    <View style={[styles.tabBar, styles.customTabBar, { backgroundColor: THEME.surface, borderTopColor: THEME.border }]}>
       {tabs.map((tab) => {
         const isActive = tab.matches.some((m) => pathname === m || pathname.startsWith(m + '/'));
         return (
@@ -148,6 +148,8 @@ const styles = StyleSheet.create({
     elevation: 8,
     paddingTop: 6,
     paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+  },
+  customTabBar: {
     flexDirection: 'row',
   },
   tabButton: {

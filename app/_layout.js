@@ -164,11 +164,23 @@ function RootLayoutInner() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen
+          name="tickets/manage"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name="tickets/add"
           options={{ headerShown: false }}
         />
         <Stack.Screen
           name="tickets/[id]/edit"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="situation/manage-trips"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="situation/add-trip"
           options={{ headerShown: false }}
         />
         <Stack.Screen

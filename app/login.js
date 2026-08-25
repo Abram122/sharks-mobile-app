@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
 import { rf, rs } from '../src/theme/responsive';
@@ -8,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 export default function LoginScreen() {
   const { login } = useAuth();
   const { THEME } = useTheme();
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,6 +24,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await login(email.trim(), password);
+      router.replace('/(tabs)');
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'فشل تسجيل الدخول. تحقق من بياناتك.';
       Alert.alert('فشل تسجيل الدخول', msg);
