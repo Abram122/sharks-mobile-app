@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
@@ -8,7 +8,7 @@ import {
   boatService, submarineService, speedService,
   marinaService, supplierService, photographerService, tripService
 } from '../../src/services/services';
-import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, X } from 'lucide-react-native';
+import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, Search, X } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';

@@ -20,8 +20,7 @@
     },
     "scheme": "sharks",
     "statusBar": {
-      "barStyle": "light-content",
-      "backgroundColor": "#0f4c81"
+      "hidden": true
     },
     "notification": {
       "icon": "./assets/logo_white.png",

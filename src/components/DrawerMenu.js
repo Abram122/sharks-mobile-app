@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform, Alert, TouchableWithoutFeedback, Image, useWindowDimensions, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform, Alert, TouchableWithoutFeedback, Image, useWindowDimensions, StatusBar, ActivityIndicator, ScrollView } from 'react-native';
 import { Menu, X, LogOut, Sun, Moon, Home, ClipboardList, CheckSquare, BookOpen, Plus, ShieldCheck, ShieldAlert, Ship, FileText, PlusCircle, Camera } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -219,36 +219,31 @@ export default function DrawerMenu() {
         <TouchableWithoutFeedback onPress={() => setIsOpen(false)}>
           <View style={styles.overlay}>
             <TouchableWithoutFeedback>
-              <View style={[styles.drawer, { width: Math.min(width * 0.82, 320), backgroundColor: THEME.surface, borderLeftColor: THEME.border }]}>
+              <View style={[styles.drawer, { width: Math.min(width * 0.75, 300), backgroundColor: THEME.surface, borderLeftColor: THEME.border }]}>
                 <View style={styles.drawerHeader}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                     <Image
                       source={themeName === 'dark' ? require('../../assets/logo_white.png') : require('../../assets/logo_dark.png')}
-                      style={{ width: 28, height: 28, resizeMode: 'contain' }}
+                      style={{ width: 32, height: 32, resizeMode: 'contain' }}
                     />
                     <Text style={[styles.drawerTitle, { color: THEME.primary }]}>Sharks System</Text>
                   </View>
                   <TouchableOpacity onPress={() => setIsOpen(false)} style={styles.closeBtn}>
-                    <X color={THEME.textMuted} size={22} />
+                    <X color={THEME.textMuted} size={24} />
                   </TouchableOpacity>
                 </View>
 
                 {/* User Profile Card */}
-                <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.md, marginBottom: spacing.xs, backgroundColor: THEME.primary + '0d', borderWidth: 1, borderColor: THEME.primary + '1a' }}>
+                <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: THEME.border, backgroundColor: THEME.primary + '0d' }}>
                   <Text style={{ fontSize: typography.base, fontWeight: '800', color: THEME.text, textAlign: 'right' }}>{userName}</Text>
-                  <Text style={{ fontSize: typography.xs, fontWeight: '700', color: THEME.primary, textAlign: 'right', marginTop: 1 }}>{displayRole}</Text>
+                  <Text style={{ fontSize: typography.xs, fontWeight: '600', color: THEME.primary, textAlign: 'right', marginTop: 2 }}>{displayRole}</Text>
                 </View>
 
-                {/* Scrollable Items Container */}
-                <ScrollView
-                  style={styles.drawerScroll}
-                  contentContainerStyle={styles.drawerScrollContent}
-                  showsVerticalScrollIndicator={false}
-                >
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.drawerContent} showsVerticalScrollIndicator={false}>
                   {/* Theme Switcher */}
-                  <TouchableOpacity onPress={toggleTheme} style={[styles.menuItem, { borderBottomColor: THEME.border, borderBottomWidth: 1, marginBottom: spacing.xs }]}>
+                  <TouchableOpacity onPress={toggleTheme} style={[styles.menuItem, { borderBottomColor: THEME.border, borderBottomWidth: 1 }]}>
                     <View style={styles.menuItemLeft}>
-                      {themeName === 'dark' ? <Sun color={THEME.warning} size={20} /> : <Moon color={THEME.primary} size={20} />}
+                      {themeName === 'dark' ? <Sun color={THEME.warning} size={22} /> : <Moon color={THEME.primary} size={22} />}
                       <Text style={[styles.menuText, { color: THEME.text }]}>
                         {themeName === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
                       </Text>
@@ -269,7 +264,7 @@ export default function DrawerMenu() {
                            ]}
                          >
                            <View style={styles.menuItemLeft}>
-                             <item.icon color={active ? THEME.primary : THEME.textMuted} size={20} />
+                             <item.icon color={active ? THEME.primary : THEME.textMuted} size={22} />
                              <Text style={[styles.menuText, { color: active ? THEME.primary : THEME.text, fontWeight: active ? '800' : '600' }]}>
                                {item.label}
                              </Text>
@@ -286,20 +281,24 @@ export default function DrawerMenu() {
                 </ScrollView>
 
                 {/* Version and Update Info */}
-                <View style={{ paddingVertical: spacing.xs, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center' }}>
+                <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center', marginBottom: 8 }}>
                   <Text style={{ fontSize: 11, color: THEME.textMuted, fontWeight: '700' }}>
                     Version 3.0.0
                   </Text>
                   {Updates.updateId ? (
-                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                      Update: {Updates.updateId.substring(0, 8)}
+                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 4, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                      Update ID: {Updates.updateId.substring(0, 8)}
                     </Text>
-                  ) : null}
+                  ) : (
+                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 4 }}>
+                      Local Development Mode
+                    </Text>
+                  )}
                 </View>
 
                 {/* Logout Button */}
                 <TouchableOpacity onPress={handleLogout} style={[styles.logoutBtn, { backgroundColor: THEME.danger }]}>
-                  <LogOut color="#fff" size={18} />
+                  <LogOut color="#fff" size={20} />
                   <Text style={styles.logoutText}>تسجيل الخروج</Text>
                 </TouchableOpacity>
               </View>
@@ -326,51 +325,45 @@ const styles = StyleSheet.create({
   drawer: {
     height: '100%',
     borderLeftWidth: 1,
-    padding: spacing.md,
-    paddingTop: Platform.OS === 'android' ? 16 : 36,
+    padding: spacing.lg,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 36) + 12 : 50,
     borderTopLeftRadius: 20,
-    borderBottomLeftRadius: 20,
     ...shadows.lg,
   },
   drawerHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.sm,
-    paddingBottom: spacing.xs,
+    marginBottom: spacing.xl,
   },
   drawerTitle: {
-    fontSize: typography.lg,
+    fontSize: typography.xl,
     fontWeight: '900',
   },
   closeBtn: {
     padding: 4,
   },
-  drawerScroll: {
+  drawerContent: {
     flex: 1,
-    marginVertical: spacing.xs,
-  },
-  drawerScrollContent: {
-    paddingBottom: spacing.md,
   },
   navSection: {
-    marginTop: spacing.xs,
+    marginTop: spacing.md,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 9,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    marginVertical: 1,
+    marginBottom: 4,
   },
   menuItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   menuText: {
-    fontSize: 13.5,
+    fontSize: typography.base,
     fontWeight: '600',
   },
   logoutBtn: {
@@ -378,26 +371,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 11,
+    padding: spacing.md,
     borderRadius: radius.md,
-    marginTop: spacing.xs,
+    marginBottom: spacing.xl,
   },
   logoutText: {
     color: '#fff',
-    fontSize: 13.5,
+    fontSize: typography.base,
     fontWeight: '700',
   },
   kioskBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: spacing.sm,
+    gap: 10,
+    padding: spacing.md,
     borderWidth: 1,
     borderRadius: radius.md,
-    marginTop: spacing.md,
+    marginTop: spacing.xl,
   },
   kioskText: {
-    fontSize: typography.xs,
+    fontSize: typography.sm,
     fontWeight: '700',
     textAlign: 'center',
   },

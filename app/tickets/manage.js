@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, memo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   TextInput, Modal, ActivityIndicator, RefreshControl, ScrollView,
@@ -15,7 +15,8 @@ import {
 import {
   Filter, Search, Eye, Trash2, X, AlertCircle, Edit3,
   Printer, FileText, Ship, Calendar, Clock, MapPin,
-  Building2, ChevronDown, ChevronUp, Check, RotateCcw, Anchor
+  Building2, ChevronDown, ChevronUp, Check, RotateCcw, Anchor,
+  ArrowRight
 } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import { blePrinter } from '../../src/services/blePrinter';

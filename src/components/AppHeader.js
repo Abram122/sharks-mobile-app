@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Image, Platform, StatusBar, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import DrawerMenu from './DrawerMenu';
@@ -10,7 +11,7 @@ export default function AppHeader({ title = 'Sharks System', subtitle }) {
   const { THEME, themeName } = useTheme();
   const [notifVisible, setNotifVisible] = useState(false);
   const insets = useSafeAreaInsets();
-  const paddingTop = Math.max(insets.top, 12);
+  const paddingTop = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 20);
 
   return (
     <View style={[styles.headerContainer, { backgroundColor: THEME.surface, borderBottomColor: THEME.border, paddingTop }]}>

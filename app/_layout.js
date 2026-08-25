@@ -1,5 +1,5 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider } from '../src/context/ThemeContext';
@@ -10,6 +10,7 @@ import { Alert } from 'react-native';
 import { useTheme } from '../src/context/ThemeContext';
 import * as Updates from 'expo-updates';
 import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
+import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -23,6 +24,10 @@ function RootLayoutInner() {
   const { THEME } = useTheme();
   const notifSub = useRef(null);
   const responseSub = useRef(null);
+
+  const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
+  const [otaProgress, setOtaProgress] = useState(null);
+  const [otaStatusText, setOtaStatusText] = useState('جاري فحص وتنزيل أحدث نسخة من التحديث...');
   const appVersion = '3.0.0';
 
   // ─── Safe Background OTA Check ─────────────────────────────────────────
@@ -38,14 +43,12 @@ function RootLayoutInner() {
 
         if (update.isAvailable) {
           await Updates.fetchUpdateAsync();
-          // Update downloaded silently — expo-updates will seamlessly apply on next launch
         }
       } catch (err) {
         console.log('[OTA] Background check:', err.message);
       }
     }
 
-    // Run check after initial app mount so it never interferes with startup
     const timer = setTimeout(() => {
       checkOTA();
     }, 4000);
@@ -111,7 +114,7 @@ function RootLayoutInner() {
   // ─── Push Notifications ─────────────────────────────────────────────────────
   useEffect(() => {
     if (user) {
-      notificationService.registerForPushNotifications().catch(() => {});
+      notificationService.registerForPushNotifications();
     }
   }, [user]);
 
@@ -151,14 +154,12 @@ function RootLayoutInner() {
 
   return (
     <>
-      <StatusBar hidden={true} style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
           headerStyle: { backgroundColor: THEME.surface },
           headerTintColor: THEME.primary,
-          headerTitleStyle: { color: THEME.text },
-          contentStyle: { backgroundColor: THEME.bg }
+          headerTitleStyle: { color: THEME.text }
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -192,6 +193,18 @@ function RootLayoutInner() {
           options={{ headerShown: false }}
         />
       </Stack>
+
+      {/* Premium OTA Update Modal */}
+      <PremiumUpdateModal
+        visible={otaState === 'downloading' || otaState === 'ready'}
+        progress={otaProgress}
+        statusText={otaStatusText}
+        isDownloaded={otaState === 'ready'}
+        onReload={async () => {
+          await Updates.reloadAsync().catch(() => {});
+        }}
+        version={appVersion}
+      />
     </>
   );
 }
@@ -201,6 +214,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
+          <StatusBar hidden={true} style="auto" />
           <RootLayoutInner />
         </AuthProvider>
       </ThemeProvider>

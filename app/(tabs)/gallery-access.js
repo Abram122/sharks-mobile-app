@@ -1,21 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, FlatList, StyleSheet, RefreshControl,
-  TouchableOpacity, Platform
+  View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl,
+  TouchableOpacity, TextInput, Platform, Alert
 } from 'react-native';
 import { galleryAccessService } from '../../src/services/services';
-import { radius, shadows, spacing } from '../../src/theme/tokens';
+import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
-import { useAuth } from '../../src/context/AuthContext';
-import { Lock, Unlock, Camera, MapPin, CheckCircle2, XCircle, AlertCircle } from 'lucide-react-native';
+import { Search, Lock, Unlock, Camera, MapPin, CreditCard, CheckCircle2, XCircle } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
-import SearchFilterBar from '../../src/components/SearchFilterBar';
-import EmptyState from '../../src/components/EmptyState';
-import { SkeletonCard } from '../../src/components/SkeletonLoader';
 
 export default function GalleryAccessScreen() {
   const { THEME } = useTheme();
-  const { user } = useAuth();
   const styles = useMemo(() => createStyles(THEME), [THEME]);
 
   const [galleries, setGalleries] = useState([]);
@@ -31,19 +26,18 @@ export default function GalleryAccessScreen() {
   };
 
   const fetchGalleries = useCallback(async (silent = false) => {
-    if (!user) return;
     if (!silent) setLoading(true);
     try {
       const res = await galleryAccessService.getAll();
       const data = res.data?.data || res.data || [];
       setGalleries(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast('فشل تحميل المعارض', 'error');
+      showToast('Failed to load galleries', 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     fetchGalleries();
@@ -58,13 +52,13 @@ export default function GalleryAccessScreen() {
     setActionLoading(id);
     try {
       await galleryAccessService.toggle(id);
-      showToast(currentAccess ? `تم قفل المعرض ${serial} 🔒` : `تم فتح المعرض ${serial} 🔓`, 'success');
+      showToast(currentAccess ? `Locked gallery ${serial} 🔒` : `Unlocked gallery ${serial} 🔓`, 'success');
       // Update local state
       setGalleries(prev => prev.map(g =>
         g._id === id ? { ...g, accessEnabled: !currentAccess } : g
       ));
     } catch (err) {
-      showToast('فشل تعديل صلاحية الوصول', 'error');
+      showToast('Failed to update access', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -84,29 +78,30 @@ export default function GalleryAccessScreen() {
     });
   }, [galleries, search]);
 
-  if (!user) return null;
-
   return (
     <View style={[styles.container, { backgroundColor: THEME.bg }]}>
       {/* Header */}
-      <AppHeader
-        title="إدارة المعرض"
-        subtitle="التحكم في صلاحية وصول العميل للصور"
-      />
+      <AppHeader title="إدارة المعرض" subtitle={`${filtered.length} active galleries`} />
 
       {/* Search Bar */}
-      <SearchFilterBar
-        value={search}
-        onChangeText={setSearch}
-        placeholder="بحث برقم التذكرة أو الغرفة أو الفندق..."
-      />
+      <View style={[styles.searchBar, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
+        <Search size={16} color={THEME.textMuted} />
+        <TextInput
+          style={[styles.searchInput, { color: THEME.text }]}
+          placeholder="بحث برقم التذكرة أو الغرفة أو الفندق..."
+          placeholderTextColor={THEME.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          textAlign="right"
+          scrollEnabled={false}
+          multiline={false}
+        />
+      </View>
 
       {/* List */}
       {loading ? (
-        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs }}>
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={THEME.primary} />
         </View>
       ) : (
         <FlatList
@@ -120,16 +115,16 @@ export default function GalleryAccessScreen() {
             return (
               <View style={[styles.card, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
                 {/* Accent Top Line based on lock status */}
-                <View style={{ height: 4, backgroundColor: isUnlocked ? THEME.success : THEME.danger, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }} />
+                <View style={{ height: 4, backgroundColor: isUnlocked ? '#10B981' : '#EF4444', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }} />
                 
-                <View style={{ padding: spacing.lg, gap: spacing.md }}>
+                <View style={{ padding: 16, gap: 12 }}>
                   {/* Row 1: Serial + Unlock Status Badge */}
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={[styles.serial, { color: THEME.text, borderColor: THEME.border, backgroundColor: THEME.bg }]}>
+                    <Text style={[styles.serial, { color: THEME.text, borderColor: THEME.border }]}>
                       {item.serialNumber}
                     </Text>
-                    <View style={[styles.badge, { backgroundColor: isUnlocked ? THEME.success + '18' : THEME.danger + '18' }]}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: isUnlocked ? THEME.success : THEME.danger }}>
+                    <View style={[styles.badge, { backgroundColor: isUnlocked ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)' }]}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: isUnlocked ? '#10B981' : '#EF4444' }}>
                         {isUnlocked ? 'مفتوح (Unlocked)' : 'مغلق (Locked)'}
                       </Text>
                     </View>
@@ -140,13 +135,13 @@ export default function GalleryAccessScreen() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <MapPin size={14} color={THEME.textMuted} />
                       <Text style={{ fontSize: 14, fontWeight: '800', color: THEME.text }}>
-                        {ticket.hotel || 'الفندق غير محدد'}
+                        {ticket.hotel || 'UNKNOWN HOTEL'}
                       </Text>
                       <Text style={{ fontSize: 13, color: THEME.textMuted }}>#{ticket.roomNumber || '—'}</Text>
                     </View>
                     {ticket.clientName ? (
                       <Text style={{ fontSize: 13, color: THEME.textMuted, paddingLeft: 20 }}>
-                        العميل: {ticket.clientName}
+                        Guest: {ticket.clientName}
                       </Text>
                     ) : null}
                   </View>
@@ -154,35 +149,36 @@ export default function GalleryAccessScreen() {
                   {/* Row 3: Financial Collect Info */}
                   {ticket.rest > 0 ? (
                     <View style={styles.collectContainer}>
-                      <AlertCircle size={14} color={THEME.danger} />
-                      <Text style={{ fontSize: 12, color: THEME.danger, fontWeight: '700', flex: 1 }}>
-                        متبقي للدفع: {ticket.rest} {ticket.currency || 'USD'}
+                      <CreditCard size={14} color="#EF4444" />
+                      <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '800' }}>
+                        المتبقي للتحصيل: {ticket.rest} {ticket.currency || 'USD'}
                       </Text>
                     </View>
-                  ) : null}
+                  ) : (
+                    <View style={[styles.collectContainer, { backgroundColor: 'rgba(16,185,129,0.06)', borderColor: 'rgba(16,185,129,0.12)' }]}>
+                      <CheckCircle2 size={14} color="#10B981" />
+                      <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '800' }}>
+                        مدفوع بالكامل (Fully Paid)
+                      </Text>
+                    </View>
+                  )}
 
-                  {/* Row 4: Action Button */}
+                  {/* Action Button */}
                   <TouchableOpacity
                     style={[
                       styles.toggleBtn,
-                      { backgroundColor: isUnlocked ? THEME.danger : THEME.success }
+                      { backgroundColor: isUnlocked ? '#EF4444' : '#10B981' }
                     ]}
                     onPress={() => handleToggle(item._id, isUnlocked, item.serialNumber)}
                     disabled={isLoading}
-                    activeOpacity={0.8}
                   >
-                    {isUnlocked ? (
-                      <>
-                        <Lock size={16} color="#FFF" />
-                        <Text style={styles.toggleBtnText}>
-                          قفل المعرض (Lock Access)
-                        </Text>
-                      </>
+                    {isLoading ? (
+                      <ActivityIndicator color="#FFF" size="small" />
                     ) : (
                       <>
-                        <Unlock size={16} color="#FFF" />
+                        {isUnlocked ? <Lock size={16} color="#FFF" /> : <Unlock size={16} color="#FFF" />}
                         <Text style={styles.toggleBtnText}>
-                          فتح المعرض (Unlock Access)
+                          {isUnlocked ? 'قفل المعرض (Lock Access)' : 'فتح المعرض (Unlock Access)'}
                         </Text>
                       </>
                     )}
@@ -194,11 +190,12 @@ export default function GalleryAccessScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[THEME.primary]} />}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 100, gap: spacing.md }}
           ListEmptyComponent={
-            <EmptyState
-              icon={Camera}
-              title="لا توجد معارض صور متاحة"
-              subtitle={search ? "لم يتم العثور على نتائج مطابقة للبحث" : "ستظهر هنا المعارض المسجلة للتذاكر فور إنشائها"}
-            />
+            <View style={styles.empty}>
+              <Camera size={40} color={THEME.textMuted} />
+              <Text style={{ color: THEME.textMuted, marginTop: 10, fontWeight: '600' }}>
+                لا توجد معارض صور متاحة
+              </Text>
+            </View>
           }
         />
       )}
@@ -207,9 +204,9 @@ export default function GalleryAccessScreen() {
       {toast.visible && (
         <View style={[styles.toast, {
           backgroundColor: THEME.surface,
-          borderLeftColor: toast.type === 'success' ? THEME.success : THEME.danger,
+          borderLeftColor: toast.type === 'success' ? '#10B981' : '#EF4444',
         }]}>
-          {toast.type === 'success' ? <CheckCircle2 size={18} color={THEME.success} /> : <XCircle size={18} color={THEME.danger} />}
+          {toast.type === 'success' ? <CheckCircle2 size={18} color="#10B981" /> : <XCircle size={18} color="#EF4444" />}
           <Text style={{ color: THEME.text, fontSize: 14, fontWeight: '600', flex: 1 }}>{toast.message}</Text>
         </View>
       )}
@@ -219,6 +216,40 @@ export default function GalleryAccessScreen() {
 
 const createStyles = (THEME) => StyleSheet.create({
   container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: {
+    margin: spacing.lg,
+    marginBottom: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...shadows.sm,
+  },
+  headerIcon: {
+    width: 44, height: 44, borderRadius: 12,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  headerTitle: { fontSize: typography.lg, fontWeight: '900' },
+  refreshBtn: {
+    width: 36, height: 36, borderRadius: 10,
+    justifyContent: 'center', alignItems: 'center',
+    backgroundColor: THEME.bg,
+  },
+  searchBar: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    height: 44,
+  },
+  searchInput: { flex: 1, height: '100%', paddingVertical: 0, fontSize: 14, fontWeight: '500', textAlign: 'right' },
   card: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -229,6 +260,7 @@ const createStyles = (THEME) => StyleSheet.create({
     fontFamily: 'monospace',
     fontSize: 12,
     fontWeight: '800',
+    backgroundColor: THEME.bg,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -243,9 +275,9 @@ const createStyles = (THEME) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: THEME.danger + '0f',
+    backgroundColor: 'rgba(239,68,68,0.06)',
     borderWidth: 1,
-    borderColor: THEME.danger + '26',
+    borderColor: 'rgba(239,68,68,0.12)',
     borderRadius: radius.md,
     padding: 10,
   },
@@ -260,6 +292,7 @@ const createStyles = (THEME) => StyleSheet.create({
     ...shadows.sm,
   },
   toggleBtnText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
   toast: {
     position: 'absolute',
     top: Platform.OS === 'ios' ? 50 : 20,

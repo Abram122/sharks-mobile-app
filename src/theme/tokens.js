@@ -2,32 +2,32 @@
 import { rf, rs } from './responsive';
 
 export const colors = {
-  primary: '#3B82F6',
-  primaryLight: '#60A5FA',
-  primaryDark: '#2563EB',
-  secondary: '#8B5CF6',
-  accent: '#10B981',
-  danger: '#EF4444',
-  warning: '#F59E0B',
-  info: '#0EA5E9',
+  primary: '#0f4c81',
+  primaryLight: '#1a6bb5',
+  primaryDark: '#0a3560',
+  secondary: '#e8a020',
+  accent: '#27ae60',
+  danger: '#e74c3c',
+  warning: '#f39c12',
+  info: '#3498db',
 
   // Backgrounds
-  bg: '#F1F5F9',
-  surface: '#FFFFFF',
-  surfaceElevated: '#F8FAFC',
-  border: '#E2E8F0',
-  borderLight: '#F8FAFC',
+  bg: '#f0f4f8',
+  surface: '#ffffff',
+  surfaceElevated: '#f8fafc',
+  border: '#e2e8f0',
+  borderLight: '#f1f5f9',
 
   // Text
-  textPrimary: '#0F172A',
-  textSecondary: '#334155',
-  textMuted: '#64748B',
-  textInverse: '#FFFFFF',
+  textPrimary: '#1a202c',
+  textSecondary: '#4a5568',
+  textMuted: '#718096',
+  textInverse: '#ffffff',
 
   // Status
-  online: '#10B981',
-  offline: '#EF4444',
-  pending: '#F59E0B',
+  online: '#27ae60',
+  offline: '#e74c3c',
+  pending: '#f39c12',
 };
 
 // Typography — responsive font sizes using rf() so they scale gently on big screens

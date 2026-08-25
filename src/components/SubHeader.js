@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../context/ThemeContext';
@@ -18,7 +18,7 @@ function SubHeader({
   const { THEME } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const paddingTop = Math.max(insets.top, 12);
+  const paddingTop = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 20);
 
   const handleBack = () => {
     if (onBack) {

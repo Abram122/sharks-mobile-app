@@ -7,12 +7,10 @@ import { taskService, galleryAccessService, supplierService, photographerService
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
 import { useAuth } from '../../src/context/AuthContext';
-import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
+import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, Search, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 import { SkeletonCard } from '../../src/components/SkeletonLoader';
 import { CompletionModal, GalleryModal } from '../../src/components/DeliveryModals';
-import SearchFilterBar from '../../src/components/SearchFilterBar';
-import EmptyState from '../../src/components/EmptyState';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const formatTime = (t) => {
@@ -110,77 +108,72 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
       <View style={{ padding: spacing.lg, gap: spacing.sm }}>
 
         {/* Header: serial + "My Pick" badge + status */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          {/* Serial + My Pick */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontFamily: 'monospace', fontSize: 12, fontWeight: '800', color: THEME.text, backgroundColor: THEME.bg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: THEME.border }}>
-              {ti.serialNumber || '—'}
-            </Text>
-            {isMyPick && task.status === 'in-progress' && (
-              <View style={{ backgroundColor: THEME.success + '18', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Text style={{ fontSize: 10, fontWeight: '800', color: THEME.success }}>تسليمي الحالي</Text>
-              </View>
-            )}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            {/* Serial + My Pick */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
+              <Text style={{ fontFamily: 'monospace', fontSize: 11, color: THEME.textMuted, backgroundColor: THEME.bg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: THEME.border }}>
+                {ti.serialNumber || '—'}
+              </Text>
+              {isMyPick && task.status === 'in-progress' && (
+                <View style={{ backgroundColor: 'rgba(16,185,129,0.12)', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#10B981' }}>My Pick</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Hotel + Room */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <MapPin size={14} color={THEME.textMuted} />
+              <Text style={{ fontSize: 16, fontWeight: '900', color: THEME.text, flex: 1 }} numberOfLines={1}>{ti.hotel || '—'}</Text>
+              <Text style={{ fontSize: 13, color: THEME.textMuted }}>#{ti.roomNumber}</Text>
+            </View>
           </View>
 
           <View style={[styles.statusBadge, { backgroundColor: statusConf.bg }]}>
-            <Text style={{ fontSize: 11, fontWeight: '800', color: statusConf.color }}>{statusConf.label}</Text>
+            <Text style={{ fontSize: 11, fontWeight: '700', color: statusConf.color }}>{statusConf.label}</Text>
           </View>
         </View>
 
-        {/* Hotel + Room + Direct Contact Button */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: THEME.bg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: THEME.border }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <MapPin size={16} color={THEME.primary} />
-              <Text style={{ fontSize: 16, fontWeight: '900', color: THEME.text, flex: 1 }} numberOfLines={1}>
-                {ti.hotel || 'الفندق غير محدد'}
-              </Text>
-            </View>
-            <Text style={{ fontSize: 13, color: THEME.textMuted, paddingLeft: 22 }}>
-              غرفة: <Text style={{ fontWeight: '800', color: THEME.text }}>#{ti.roomNumber || '—'}</Text>
-              {ti.clientName ? ` • ${ti.clientName}` : ''}
-            </Text>
+        {/* Balance alert */}
+        {ti.rest > 0 && (
+          <View style={styles.collectAlert}>
+            <AlertCircle size={14} color="#EF4444" />
+            <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '800', flex: 1 }}>⚠ تحصيل المبلغ</Text>
+            <Text style={{ fontSize: 16, fontWeight: '900', color: '#EF4444' }}>{ti.rest?.toLocaleString()} {ti.currency}</Text>
           </View>
+        )}
 
+        {/* Trip info grid */}
+        <View style={{ backgroundColor: THEME.bg, borderRadius: radius.md, padding: spacing.md, gap: 2, borderWidth: 1, borderColor: THEME.border }}>
+          <DetailRow Icon={User}     label="القائد"    value={leaderName} THEME={THEME} color="#8B5CF6" />
+          <DetailRow Icon={Hash}     label="الصور"    value={ti.numberOfPhotos ?? '—'} THEME={THEME} />
+          <DetailRow Icon={Calendar} label="التوصيل"  value={ti.deliveryDate === 'today' ? 'اليوم' : 'غداً'} THEME={THEME} />
+          <DetailRow Icon={Clock}    label="وقت الرحلة" value={formatTime(ti.tripTime)} THEME={THEME} />
+        </View>
+
+        {/* Delivery location box */}
+        <View style={{ backgroundColor: THEME.bg, borderRadius: radius.md, padding: spacing.md, gap: 2, borderWidth: 1, borderColor: THEME.border }}>
+          <DetailRow Icon={MapPin} label="مكان التوصيل" value={ti.deliveryLocation || `${ti.hotel || ''} - غرفة ${ti.roomNumber || ''}`} THEME={THEME} />
+          <DetailRow Icon={Clock}  label="وقت التوصيل"  value={formatTime(ti.deliveryTime)} THEME={THEME} />
+          {ti.clientName ? <DetailRow Icon={User}   label="العميل"     value={ti.clientName} THEME={THEME} /> : null}
           {ti.clientPhone ? (
-            <TouchableOpacity
-              onPress={() => handlePhonePress(ti.clientPhone)}
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: THEME.primary + '18', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: THEME.primary + '30' }}
-              activeOpacity={0.7}
-            >
-              <Phone size={18} color={THEME.primary} />
+            <TouchableOpacity onPress={() => handlePhonePress(ti.clientPhone)} activeOpacity={0.7}>
+              <DetailRow Icon={Phone} label="الهاتف" value={ti.clientPhone} THEME={THEME} color={THEME.primary} />
             </TouchableOpacity>
           ) : null}
         </View>
 
-        {/* Balance collection alert */}
-        {ti.rest > 0 && (
-          <View style={styles.collectAlert}>
-            <AlertCircle size={16} color={THEME.danger} />
-            <Text style={{ fontSize: 13, color: THEME.danger, fontWeight: '800', flex: 1 }}>مطلوب تحصيل نقدي:</Text>
-            <Text style={{ fontSize: 16, fontWeight: '900', color: THEME.danger }}>{ti.rest?.toLocaleString()} {ti.currency}</Text>
-          </View>
-        )}
-
-        {/* Unified Info Row */}
-        <View style={{ backgroundColor: THEME.bg, borderRadius: radius.md, padding: spacing.md, gap: 4, borderWidth: 1, borderColor: THEME.border }}>
-          <DetailRow Icon={User} label="القائد" value={leaderName} THEME={THEME} color={THEME.secondary || '#8B5CF6'} />
-          <DetailRow Icon={Clock} label="وقت التوصيل" value={formatTime(ti.deliveryTime) || (ti.deliveryDate === 'today' ? 'اليوم' : 'غداً')} THEME={THEME} />
-          {ti.numberOfPhotos ? <DetailRow Icon={Hash} label="عدد الصور" value={ti.numberOfPhotos} THEME={THEME} /> : null}
-          {ti.deliveryLocation ? <DetailRow Icon={MapPin} label="ملاحظة المكان" value={ti.deliveryLocation} THEME={THEME} /> : null}
-        </View>
-
-        {/* Package Chips */}
+        {/* Chips */}
         {chips.length > 0 && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {chips.map((chip, i) => <Chip key={i} {...chip} />)}
           </View>
         )}
 
-        {/* Customer Note */}
+        {/* Note */}
         {ti.note ? (
-          <View style={{ backgroundColor: THEME.warning + '12', borderRadius: radius.md, padding: spacing.sm, borderLeftWidth: 3, borderLeftColor: THEME.warning }}>
+          <View style={{ backgroundColor: 'rgba(245,158,11,0.08)', borderRadius: radius.md, padding: spacing.sm, borderLeftWidth: 3, borderLeftColor: '#F59E0B' }}>
             <Text style={{ fontSize: 12, color: THEME.textMuted, fontStyle: 'italic' }}>{ti.note}</Text>
           </View>
         ) : null}
@@ -191,8 +184,8 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
           {/* Completed */}
           {task.status === 'completed' && (
             <View style={styles.completedRow}>
-              <CheckCircle2 size={16} color={THEME.success} />
-              <Text style={{ color: THEME.success, fontWeight: '800', fontSize: 13 }}>تم التسليم بنجاح</Text>
+              <CheckCircle2 size={16} color="#10B981" />
+              <Text style={{ color: '#10B981', fontWeight: '700', fontSize: 13 }}>مكتمل</Text>
             </View>
           )}
 
@@ -200,7 +193,7 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
           {task.status === 'pending' && (
             <View style={styles.pendingRow}>
               <Clock size={14} color={THEME.textMuted} />
-              <Text style={{ color: THEME.textMuted, fontSize: 12, fontWeight: '600' }}>في انتظار تجهيز الطلب</Text>
+              <Text style={{ color: THEME.textMuted, fontSize: 12, fontWeight: '600' }}>في انتظار المرحلة السابقة</Text>
             </View>
           )}
 
@@ -209,14 +202,13 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
               {/* Ready or In-Progress assigned to me but not my pick → Start Delivery */}
               {(task.status === 'ready' || (task.status === 'in-progress' && !isMyPick)) && (
                 <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: THEME.primary }]}
+                  style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
                   onPress={() => onAction('start', task._id)}
                   disabled={isLoading}
-                  activeOpacity={0.8}
                 >
                   {isLoading
                     ? <ActivityIndicator color="#FFF" size="small" />
-                    : <><Truck size={16} color="#FFF" /><Text style={styles.actionBtnText}>بدء التوصيل (في الطريق)</Text></>
+                    : <><Truck size={16} color="#FFF" /><Text style={styles.actionBtnText}>بدء التوصيل / في الطريق</Text></>
                   }
                 </TouchableOpacity>
               )}
@@ -226,23 +218,21 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   {/* Return to queue (undo) */}
                   <TouchableOpacity
-                    style={[styles.returnBtn, { borderColor: THEME.border, backgroundColor: THEME.danger + '14' }]}
+                    style={[styles.returnBtn, { borderColor: THEME.border, backgroundColor: 'rgba(239,68,68,0.08)' }]}
                     onPress={() => onAction('return', task._id)}
                     disabled={isLoading}
-                    activeOpacity={0.7}
                   >
-                    <Undo2 size={16} color={THEME.danger} />
+                    <Undo2 size={16} color="#EF4444" />
                   </TouchableOpacity>
                   {/* Complete Task */}
                   <TouchableOpacity
-                    style={[styles.actionBtn, { flex: 1, backgroundColor: THEME.success }]}
+                    style={[styles.actionBtn, { flex: 1, backgroundColor: '#10B981' }]}
                     onPress={() => onAction('complete-delivery', task)}
                     disabled={isLoading}
-                    activeOpacity={0.8}
                   >
                     {isLoading
                       ? <ActivityIndicator color="#FFF" size="small" />
-                      : <><Check size={16} color="#FFF" /><Text style={styles.actionBtnText}>إتمام التسليم والتحصيل</Text></>
+                      : <><Check size={16} color="#FFF" /><Text style={styles.actionBtnText}>إتمام المهمة</Text></>
                     }
                   </TouchableOpacity>
                 </View>
@@ -257,7 +247,6 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
                   style={[styles.actionBtn, { backgroundColor: THEME.primary }]}
                   onPress={() => onAction('start', task._id)}
                   disabled={isLoading}
-                  activeOpacity={0.8}
                 >
                   {isLoading
                     ? <ActivityIndicator color="#FFF" size="small" />
@@ -269,10 +258,9 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
               {/* In-progress → Mark Done */}
               {task.status === 'in-progress' && (
                 <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: THEME.success }]}
+                  style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
                   onPress={() => onAction('complete', task._id)}
                   disabled={isLoading}
-                  activeOpacity={0.8}
                 >
                   {isLoading
                     ? <ActivityIndicator color="#FFF" size="small" />
@@ -290,8 +278,8 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
                 marginTop: 8, 
                 paddingVertical: 8, 
                 borderRadius: radius.md, 
-                backgroundColor: task.ticket.gallery.accessEnabled ? THEME.success + '18' : THEME.danger + '18', 
-                borderColor: task.ticket.gallery.accessEnabled ? THEME.success + '40' : THEME.danger + '40', 
+                backgroundColor: task.ticket.gallery.accessEnabled ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)', 
+                borderColor: task.ticket.gallery.accessEnabled ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)', 
                 borderWidth: 1, 
                 flexDirection: 'row', 
                 alignItems: 'center', 
@@ -299,10 +287,9 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
                 gap: 6 
               }}
               onPress={() => onAction('manage-gallery', task)}
-              activeOpacity={0.7}
             >
-              <AlertCircle size={14} color={task.ticket.gallery.accessEnabled ? THEME.success : THEME.danger} />
-              <Text style={{ color: task.ticket.gallery.accessEnabled ? THEME.success : THEME.danger, fontWeight: '800', fontSize: 12 }}>
+              <AlertCircle size={14} color={task.ticket.gallery.accessEnabled ? '#10B981' : '#EF4444'} />
+              <Text style={{ color: task.ticket.gallery.accessEnabled ? '#10B981' : '#EF4444', fontWeight: '700', fontSize: 12 }}>
                 إدارة المعرض ({task.ticket.gallery.accessEnabled ? 'مفتوح' : 'مغلق'})
               </Text>
             </TouchableOpacity>
@@ -780,16 +767,11 @@ export default function DeliveriesDashboard() {
   const HeaderIcon = isDelivery ? Truck : Camera;
   const dashboardTitle = isDelivery ? 'تذاكري المسندة' : 'Photographer Dashboard';
 
-  if (!user) return null;
-
   return (
     <View style={[styles.container, { backgroundColor: THEME.bg }]}>
 
       {/* ── App Header ── */}
-      <AppHeader
-        title="جدول التسليمات"
-        subtitle={isDelivery ? 'تذاكر التوصيل والتحصيل المسندة' : 'لوحة تسليمات المصورين'}
-      />
+      <AppHeader title="Sharks Deliveries" subtitle={isDelivery ? 'جدول التسليمات المسندة' : 'Photographer Delivery Dashboard'} />
 
       {/* ── Tabs (scrollable) ── */}
       {TABS.length > 0 && (
@@ -820,11 +802,18 @@ export default function DeliveriesDashboard() {
       )}
 
       {/* ── Search ── */}
-      <SearchFilterBar
-        value={search}
-        onChangeText={setSearch}
-        placeholder="ابحث بالرقم التسلسلي، الفندق، العميل..."
-      />
+      <View style={[styles.searchBar, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
+        <Search size={16} color={THEME.textMuted} />
+        <TextInput
+          style={[styles.searchInput, { color: THEME.text }]}
+          placeholder="ابحث بالرقم التسلسلي، الفندق، العميل..."
+          placeholderTextColor={THEME.textMuted}
+          value={search}
+          onChangeText={setSearch}
+          scrollEnabled={false}
+          multiline={false}
+        />
+      </View>
 
       {/* ── Filters (Leader, Supplier, Date Picker) ── */}
       {isDelivery && (
@@ -958,7 +947,6 @@ export default function DeliveriesDashboard() {
         </View>
       ) : (
         <FlatList
-          style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item._id}
           extraData={[tasks, actionLoading]}
@@ -981,11 +969,10 @@ export default function DeliveriesDashboard() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[themeColor]} />}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 100, gap: spacing.md }}
           ListEmptyComponent={
-            <EmptyState
-              icon={HeaderIcon}
-              title="لا توجد تسليمات حالياً"
-              subtitle={search ? "لم يتم العثور على نتائج مطابقة للبحث" : "ستظهر هنا التذاكر المسندة فور إتاحتها للتوصيل"}
-            />
+            <View style={styles.empty}>
+              <HeaderIcon size={40} color={THEME.textMuted} />
+              <Text style={[styles.emptyText, { color: THEME.textMuted }]}>لا توجد مهام حالياً</Text>
+            </View>
           }
         />
       )}
@@ -1039,29 +1026,26 @@ export default function DeliveriesDashboard() {
               style={{ backgroundColor: THEME.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 10 }}
               onStartShouldSetResponder={() => true}
             >
-              <Text style={{ fontSize: 17, fontWeight: '900', color: THEME.text, textAlign: 'right' }}>التواصل مع العميل</Text>
-              <Text style={{ fontSize: 13, color: THEME.textMuted, marginBottom: 6, textAlign: 'right' }}>{phoneModal.phone}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: THEME.text }}>Open in App</Text>
+              <Text style={{ fontSize: 13, color: THEME.textMuted, marginBottom: 6 }}>{phoneModal.phone}</Text>
               {[
-                { label: '📞 اتصال هاتفي مباشر (Phone Call)', url: `tel:${phoneModal.cleanPhone}`, color: THEME.primary },
-                { label: '💬 واتساب (WhatsApp)', url: `https://wa.me/${phoneModal.cleanPhone}`, color: '#25D366' },
-                { label: '✈️ تليجرام (Telegram)',  url: `https://t.me/+${phoneModal.cleanPhone}`,  color: '#229ED9' },
-                { label: '📱 فايبر (Viber)',     url: `viber://chat?number=%2B${phoneModal.cleanPhone}`, color: '#7360F2' },
+                { label: '💬 WhatsApp', url: `https://wa.me/${phoneModal.cleanPhone}`, color: '#25D366' },
+                { label: '✈️  Telegram',  url: `https://t.me/+${phoneModal.cleanPhone}`,  color: '#229ED9' },
+                { label: '📱 Viber',     url: `viber://chat?number=%2B${phoneModal.cleanPhone}`, color: '#7360F2' },
               ].map(app => (
                 <TouchableOpacity
                   key={app.label}
-                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 14, backgroundColor: THEME.bg, borderRadius: 12, borderWidth: 1, borderColor: THEME.border }}
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: THEME.bg, borderRadius: 12, borderWidth: 1, borderColor: THEME.border }}
                   onPress={() => { setPhoneModal(null); Linking.openURL(app.url).catch(() => {}); }}
-                  activeOpacity={0.7}
                 >
-                  <Text style={{ fontSize: 15, color: app.color, fontWeight: '800' }}>{app.label}</Text>
+                  <Text style={{ fontSize: 15, color: app.color, fontWeight: '700' }}>{app.label}</Text>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity
                 style={{ marginTop: 4, padding: 14, backgroundColor: THEME.border, borderRadius: 12, alignItems: 'center' }}
                 onPress={() => setPhoneModal(null)}
-                activeOpacity={0.7}
               >
-                <Text style={{ color: THEME.text, fontWeight: '800', fontSize: 14 }}>إلغاء</Text>
+                <Text style={{ color: THEME.text, fontWeight: '700', fontSize: 14 }}>Cancel</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
