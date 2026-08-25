@@ -62,6 +62,7 @@ export default function SystemTasksDashboard() {
   };
 
   const fetchTasksData = useCallback(async (isSilent = false) => {
+    if (!user) return;
     if (!isSilent) setLoading(true);
     try {
       const res = await adminTaskService.getAll();
@@ -73,7 +74,7 @@ export default function SystemTasksDashboard() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     fetchTasksData();
@@ -194,6 +195,8 @@ export default function SystemTasksDashboard() {
   }, [tasks, currentUserId]);
 
   const hasNewActivity = (task) => !currentUserId || !Array.isArray(task.seenBy) || !task.seenBy.includes(currentUserId);
+
+  if (!user) return null;
 
   return (
     <View style={styles.container}>

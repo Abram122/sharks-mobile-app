@@ -284,6 +284,10 @@ export default function TodayTickets() {
   const { THEME } = useTheme();
   const { user, isSuperAdmin, isDelivery } = useAuth();
 
+  if (!user) {
+    return null;
+  }
+
   if (isSuperAdmin) {
     return <SuperAdminScreen THEME={THEME} />;
   }

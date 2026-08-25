@@ -780,6 +780,8 @@ export default function DeliveriesDashboard() {
   const HeaderIcon = isDelivery ? Truck : Camera;
   const dashboardTitle = isDelivery ? 'تذاكري المسندة' : 'Photographer Dashboard';
 
+  if (!user) return null;
+
   return (
     <View style={[styles.container, { backgroundColor: THEME.bg }]}>
 

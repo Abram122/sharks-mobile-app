@@ -117,6 +117,7 @@ export default function RulesScreen() {
   const [expandedRules, setExpandedRules] = useState({});
 
   const fetchRules = useCallback(async (isRefresh = false) => {
+    if (!user) return;
     try {
       const res = await rulesService.getAll(role, { forceRefresh: isRefresh });
       const rulesData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
@@ -129,7 +130,7 @@ export default function RulesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [role]);
+  }, [role, user]);
 
   useEffect(() => { 
     fetchRules(); 
@@ -150,6 +151,8 @@ export default function RulesScreen() {
   // Split general and role specific rules
   const generalRules = useMemo(() => rules.filter(r => r.type === 'general'), [rules]);
   const roleRules = useMemo(() => rules.filter(r => r.type === 'role-specific'), [rules]);
+
+  if (!user) return null;
 
   return (
     <View style={{ flex: 1, backgroundColor: THEME.bg }}>

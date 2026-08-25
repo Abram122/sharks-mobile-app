@@ -6,6 +6,7 @@ import {
 import { galleryAccessService } from '../../src/services/services';
 import { radius, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
+import { useAuth } from '../../src/context/AuthContext';
 import { Lock, Unlock, Camera, MapPin, CheckCircle2, XCircle, AlertCircle } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 import SearchFilterBar from '../../src/components/SearchFilterBar';
@@ -14,6 +15,7 @@ import { SkeletonCard } from '../../src/components/SkeletonLoader';
 
 export default function GalleryAccessScreen() {
   const { THEME } = useTheme();
+  const { user } = useAuth();
   const styles = useMemo(() => createStyles(THEME), [THEME]);
 
   const [galleries, setGalleries] = useState([]);
@@ -29,6 +31,7 @@ export default function GalleryAccessScreen() {
   };
 
   const fetchGalleries = useCallback(async (silent = false) => {
+    if (!user) return;
     if (!silent) setLoading(true);
     try {
       const res = await galleryAccessService.getAll();
@@ -40,7 +43,7 @@ export default function GalleryAccessScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     fetchGalleries();
@@ -80,6 +83,8 @@ export default function GalleryAccessScreen() {
       );
     });
   }, [galleries, search]);
+
+  if (!user) return null;
 
   return (
     <View style={[styles.container, { backgroundColor: THEME.bg }]}>
