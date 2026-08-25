@@ -7,7 +7,7 @@ import { taskService, galleryAccessService, supplierService, photographerService
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
 import { useAuth } from '../../src/context/AuthContext';
-import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, Search, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
+import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, Search, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Ship, Image as ImageIcon } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 import { SkeletonCard } from '../../src/components/SkeletonLoader';
 import { CompletionModal, GalleryModal } from '../../src/components/DeliveryModals';
@@ -87,6 +87,17 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
 
   const tripLeader = task.ticket?.tripLeader || task.ticket?.trip?.leaderId || task.ticketInfo?.tripLeader;
   const leaderName = tripLeader ? (tripLeader.nickName || `${tripLeader.firstName || ''} ${tripLeader.lastName || ''}`.trim() || '—') : '—';
+
+  const tripDateStr = (ti.year && ti.month && ti.day) 
+    ? `${ti.year}-${String(ti.month).padStart(2, '0')}-${String(ti.day).padStart(2, '0')}`
+    : (task.ticket?.trip?.tripDate || (task.createdAt ? new Date(task.createdAt).toLocaleDateString('en-CA') : '—'));
+
+  const boatNameStr = ti.boatName || task.ticket?.boatName || task.ticket?.trip?.boatId?.name || task.ticket?.trip?.boatName || '';
+
+  const scheduledDeliveryDate = getTaskDeliveryDate(task);
+  const deliveryDateDisplay = ti.deliveryDate === 'today' 
+    ? `اليوم (${scheduledDeliveryDate || ''})` 
+    : (ti.deliveryDate === 'tomorrow' ? `غداً (${scheduledDeliveryDate || ''})` : (scheduledDeliveryDate || ti.deliveryDate || '—'));
 
   const handlePhonePress = (phone) => {
     if (!phone) return;
@@ -173,9 +184,11 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
 
         {/* Trip info grid */}
         <View style={{ backgroundColor: THEME.bg, borderRadius: radius.md, padding: spacing.md, gap: 2, borderWidth: 1, borderColor: THEME.border }}>
+          <DetailRow Icon={Calendar} label="تاريخ الرحلة" value={tripDateStr} THEME={THEME} color={THEME.primary} />
+          {boatNameStr ? <DetailRow Icon={Ship} label="المركب" value={boatNameStr} THEME={THEME} /> : null}
           <DetailRow Icon={User}     label="القائد"    value={leaderName} THEME={THEME} color="#8B5CF6" />
           <DetailRow Icon={Hash}     label="الصور"    value={ti.numberOfPhotos ?? '—'} THEME={THEME} />
-          <DetailRow Icon={Calendar} label="التوصيل"  value={ti.deliveryDate === 'today' ? 'اليوم' : 'غداً'} THEME={THEME} />
+          <DetailRow Icon={Calendar} label="تاريخ التوصيل"  value={deliveryDateDisplay} THEME={THEME} />
           <DetailRow Icon={Clock}    label="وقت الرحلة" value={formatTime(ti.tripTime)} THEME={THEME} />
         </View>
 

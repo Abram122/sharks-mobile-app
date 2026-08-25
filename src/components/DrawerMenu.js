@@ -275,7 +275,7 @@ export default function DrawerMenu() {
                   </View>
 
                   {/* Kiosk Mode Activation */}
-                  {user && ['super-admin', 'delivery-coordinator', 'delivery-responsible', 'photographer'].includes(user.role || user.admin?.role) && (
+                  {user && (
                     <KioskModeButton THEME={THEME} />
                   )}
                 </ScrollView>
