@@ -12,6 +12,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { MapPin, Building, Check, AlertCircle, DollarSign, CalendarX, Plus } from 'lucide-react-native';
 import SubHeader from '../../src/components/SubHeader';
+import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 
 import {
   Block, Label, DarkInput, DarkSelect, SearchableSelect,
@@ -755,6 +756,7 @@ export default function AddTicketScreen() {
           onClose={() => setTimePickerOpen(false)}
         />
       )}
+      <UniversalBottomNav />
     </SafeAreaView>
   );
 }

@@ -30,7 +30,7 @@ export default function UniversalBottomNav() {
     ];
   } else if (isDelivery) {
     tabs = [
-      { label: 'التسليمات', icon: ClipboardList, route: '/(tabs)/deliveries', matches: ['/deliveries', '/(tabs)/deliveries', '/', '/(tabs)', '/(tabs)/index'] },
+      { label: 'التسليمات', icon: ClipboardList, route: '/', matches: ['/', '/(tabs)', '/(tabs)/index', '/index', '/deliveries', '/(tabs)/deliveries'] },
       { label: 'المعرض', icon: Camera, route: '/(tabs)/gallery-access', matches: ['/gallery-access', '/(tabs)/gallery-access'] },
       { label: 'المهام', icon: CheckSquare, route: '/(tabs)/tasks', matches: ['/tasks', '/(tabs)/tasks'] },
       { label: 'اللوائح', icon: BookOpen, route: '/(tabs)/rules', matches: ['/rules', '/(tabs)/rules'] },
@@ -51,14 +51,14 @@ export default function UniversalBottomNav() {
     const current = pathname.replace(/\/$/, '') || '/';
     return tab.matches.some(m => {
       const matchNorm = m.replace(/\/$/, '') || '/';
-      if (matchNorm === '/') return current === '/' || current === '/(tabs)' || current === '/(tabs)/index';
+      if (matchNorm === '/') return current === '/' || current === '/(tabs)' || current === '/(tabs)/index' || current === '/index';
       return current === matchNorm || current.startsWith(matchNorm + '/');
     });
   };
 
   const handlePress = (tab) => {
     if (isTabActive(tab)) return;
-    router.push(tab.route);
+    router.navigate(tab.route);
   };
 
   const bottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 20 : 8);

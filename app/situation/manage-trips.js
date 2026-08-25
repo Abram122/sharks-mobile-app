@@ -17,6 +17,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
+import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 
 export default function ManageTripsScreen() {
   const { user } = useAuth();
@@ -838,6 +839,7 @@ export default function ManageTripsScreen() {
           </View>
         </View>
       </Modal>
+      <UniversalBottomNav />
     </SafeAreaView>
   );
 }

@@ -8,6 +8,7 @@ import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
 import { CheckCircle2, Clock, Send, User } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
+import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 
 export default function AdminTasksScreen() {
   const { THEME } = useTheme();
@@ -146,6 +147,7 @@ export default function AdminTasksScreen() {
           }}
         />
       )}
+      <UniversalBottomNav />
     </View>
   );
 }

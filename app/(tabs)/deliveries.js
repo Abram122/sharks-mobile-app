@@ -956,6 +956,7 @@ export default function DeliveriesDashboard() {
         </View>
       ) : (
         <FlatList
+          style={{ flex: 1 }}
           data={filtered}
           keyExtractor={item => item._id}
           extraData={[tasks, actionLoading]}

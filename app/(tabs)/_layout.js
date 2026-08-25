@@ -1,10 +1,11 @@
 import { Tabs } from 'expo-router';
+import UniversalBottomNav from '../../src/components/UniversalBottomNav';
 
 export default function TabsLayout() {
   return (
     <Tabs
+      tabBar={(props) => <UniversalBottomNav {...props} />}
       screenOptions={{
-        tabBarStyle: { display: 'none' },
         headerShown: false,
       }}
     >
