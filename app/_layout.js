@@ -13,7 +13,8 @@ import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
 import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
+import { PermissionsAndroid, Platform, I18nManager, View } from 'react-native';
+import UniversalBottomNav from '../src/components/UniversalBottomNav';
 
 // Force LTR layout even if the device language is Arabic
 I18nManager.allowRTL(false);
@@ -168,13 +169,14 @@ function RootLayoutInner() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: THEME.bg }}>
       <Stack
         screenOptions={{
           headerShown: false,
           headerStyle: { backgroundColor: THEME.surface },
           headerTintColor: THEME.primary,
-          headerTitleStyle: { color: THEME.text }
+          headerTitleStyle: { color: THEME.text },
+          contentStyle: { backgroundColor: THEME.bg }
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -196,6 +198,9 @@ function RootLayoutInner() {
         />
       </Stack>
 
+      {/* Universal persistent bottom navigation across all roles and screens */}
+      <UniversalBottomNav />
+
       {/* Premium OTA Update Modal */}
       <PremiumUpdateModal
         visible={otaState === 'downloading' || otaState === 'ready'}
@@ -207,7 +212,7 @@ function RootLayoutInner() {
         }}
         version={appVersion}
       />
-    </>
+    </View>
   );
 }
 

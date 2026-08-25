@@ -214,12 +214,15 @@ export const photographerService = {
 };
 
 export const adminTaskService = {
-  getTasks: () => api.get('/admin-tasks'),
+  getAll: (params) => api.get('/admin-tasks', { params }),
+  getTasks: (params) => api.get('/admin-tasks', { params }),
   getTaskById: (id) => api.get(`/admin-tasks/${id}`),
   updateTaskStatus: (id, statusData) => api.put(`/admin-tasks/${id}/status`, statusData),
+  updateMyStatus: (id, statusData) => api.put(`/admin-tasks/${id}/status`, statusData),
   addComment: (id, commentData) => api.post(`/admin-tasks/${id}/comments`, commentData),
   addReply: (id, commentId, replyData) => api.post(`/admin-tasks/${id}/comments/${commentId}/replies`, replyData),
   markAsSeen: (id) => api.put(`/admin-tasks/${id}/seen`),
+  markSeen: (id) => api.put(`/admin-tasks/${id}/seen`),
 };
 
 export const galleryAccessService = {
