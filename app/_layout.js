@@ -1,5 +1,5 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider } from '../src/context/ThemeContext';
@@ -10,7 +10,6 @@ import { Alert } from 'react-native';
 import { useTheme } from '../src/context/ThemeContext';
 import * as Updates from 'expo-updates';
 import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
-import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -24,18 +23,11 @@ function RootLayoutInner() {
   const { THEME } = useTheme();
   const notifSub = useRef(null);
   const responseSub = useRef(null);
-
-  const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
-  const [otaProgress, setOtaProgress] = useState(null);
-  const [otaStatusText, setOtaStatusText] = useState('جاري فحص وتنزيل أحدث نسخة من التحديث...');
   const appVersion = '3.0.0';
 
-  // ─── Visible OTA Background / Splash Check ─────────────────────────────────────────
+  // ─── Safe Background OTA Check ─────────────────────────────────────────
   useEffect(() => {
-    if (__DEV__) {
-      setOtaState('idle');
-      return;
-    }
+    if (__DEV__) return;
 
     let cancelled = false;
 
@@ -45,32 +37,22 @@ function RootLayoutInner() {
         if (cancelled) return;
 
         if (update.isAvailable) {
-          setOtaState('downloading');
-          setOtaStatusText('جاري تنزيل ملفات التحديث الجديد...');
-          
           await Updates.fetchUpdateAsync();
-          if (cancelled) return;
-          
-          setOtaState('ready');
-          setOtaStatusText('تم تنزيل التحديث بنجاح! جاهز لإعادة التشغيل.');
-          
-          // Auto-reload after a brief visual confirmation or instant reload
-          setTimeout(async () => {
-            await Updates.reloadAsync().catch(() => {});
-          }, 1200);
-        } else {
-          setOtaState('idle');
+          // Update downloaded silently — expo-updates will seamlessly apply on next launch
         }
       } catch (err) {
-        console.log('[OTA] Update check:', err.message);
-        if (!cancelled) setOtaState('idle');
+        console.log('[OTA] Background check:', err.message);
       }
     }
 
-    checkOTA();
+    // Run check after initial app mount so it never interferes with startup
+    const timer = setTimeout(() => {
+      checkOTA();
+    }, 4000);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -198,18 +180,6 @@ function RootLayoutInner() {
           options={{ headerShown: false }}
         />
       </Stack>
-
-      {/* Premium OTA Update Modal */}
-      <PremiumUpdateModal
-        visible={otaState === 'downloading' || otaState === 'ready'}
-        progress={otaProgress}
-        statusText={otaStatusText}
-        isDownloaded={otaState === 'ready'}
-        onReload={async () => {
-          await Updates.reloadAsync().catch(() => {});
-        }}
-        version={appVersion}
-      />
     </>
   );
 }
