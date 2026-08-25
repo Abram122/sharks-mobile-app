@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { 
-  View, Text, ScrollView, StyleSheet, ActivityIndicator, 
-  RefreshControl, TouchableOpacity, useWindowDimensions, Platform 
+  View, Text, ScrollView, StyleSheet, RefreshControl, 
+  TouchableOpacity, useWindowDimensions 
 } from 'react-native';
 import { rulesService } from '../../src/services/services';
 import smartCache from '../../src/services/smartCache';
@@ -12,6 +12,8 @@ import {
   BookOpen, ChevronDown, ChevronUp, RefreshCw, BadgeAlert, Shield
 } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
+import EmptyState from '../../src/components/EmptyState';
+import { SkeletonCard } from '../../src/components/SkeletonLoader';
 
 const stripHtml = (html) => {
   if (!html) return '';
@@ -149,126 +151,131 @@ export default function RulesScreen() {
   const generalRules = useMemo(() => rules.filter(r => r.type === 'general'), [rules]);
   const roleRules = useMemo(() => rules.filter(r => r.type === 'role-specific'), [rules]);
 
-  if (loading && rules.length === 0) {
-    return <View style={styles.center}><ActivityIndicator size="large" color={THEME.primary} /></View>;
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: THEME.bg }}>
-      <AppHeader title="قواعد الأنظمة" subtitle="سياسات وقوانين الشركة" />
+      <AppHeader
+        title="اللوائح والتعليمات"
+        subtitle="دليل وسياسات العمل المعتمدة"
+      />
 
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-
-        {/* 1. Header Banner */}
-        <View style={styles.banner}>
-          <View style={styles.bannerCircle1} />
-          <View style={styles.bannerCircle2} />
-
-          <View style={styles.bannerContent}>
-            <View style={styles.bannerIconBg}>
-              <BookOpen color="#fff" size={28} />
-            </View>
-            <View style={styles.bannerTextContainer}>
-              <Text style={styles.bannerTitle}>قواعد وأنظمة الشركة</Text>
-              <Text style={styles.bannerSubtitle}>يرجى قراءة واتباع جميع سياسات الشركة</Text>
-            </View>
-          </View>
+      {loading && rules.length === 0 ? (
+        <View style={{ padding: spacing.lg }}>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </View>
+      ) : (
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[THEME.primary]} />}
+        >
+          {/* 1. Header Banner */}
+          <View style={styles.banner}>
+            <View style={styles.bannerCircle1} />
+            <View style={styles.bannerCircle2} />
 
-        {/* Refresh Indicator for wider screens */}
-        {isDesktop && (
-          <View style={styles.desktopActions}>
-            <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh}>
-              <RefreshCw color={THEME.text} size={18} style={{ marginRight: 6 }} />
-              <Text style={[styles.refreshBtnText, { color: THEME.text }]}>تحديث القواعد</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {rules.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconBg}>
-              <BadgeAlert color={THEME.primary} size={36} />
-            </View>
-            <Text style={styles.emptyText}>لا توجد قواعد مضافة</Text>
-          </View>
-        ) : (
-          <View style={styles.layoutColumns}>
-            
-            {/* COLUMN 1: General Rules */}
-            <View style={styles.column}>
-              <View style={styles.columnHeader}>
-                <View style={[styles.columnHeaderIconBg, { backgroundColor: '#3B82F620' }]}>
-                  <BookOpen color="#3B82F6" size={20} />
-                </View>
-                <View style={styles.columnHeaderTexts}>
-                  <Text style={styles.columnTitle}>القواعد العامة</Text>
-                  <Text style={styles.columnSubtitle}>القواعد التي تنطبق على جميع الموظفين</Text>
-                </View>
+            <View style={styles.bannerContent}>
+              <View style={styles.bannerIconBg}>
+                <BookOpen color="#fff" size={28} />
               </View>
+              <View style={styles.bannerTextContainer}>
+                <Text style={styles.bannerTitle}>قواعد وأنظمة الشركة</Text>
+                <Text style={styles.bannerSubtitle}>يرجى قراءة واتباع جميع سياسات ولوائح العمل</Text>
+              </View>
+            </View>
+          </View>
 
-              <View style={styles.cardsList}>
-                {generalRules.length > 0 ? (
-                  generalRules.map((rule, index) => (
-                    <RuleCard 
-                      key={rule._id || index} 
-                      rule={rule} 
-                      index={index} 
-                      accentColor="#3B82F6" 
-                      isExpanded={!!expandedRules[rule._id]}
-                      onToggle={toggleExpand}
-                      styles={styles}
-                    />
-                  ))
-                ) : (
-                  <View style={styles.noRulesInCol}>
-                    <Text style={styles.noRulesInColText}>لا توجد قواعد عامة</Text>
+          {/* Refresh Indicator for wider screens */}
+          {isDesktop && (
+            <View style={styles.desktopActions}>
+              <TouchableOpacity style={styles.refreshBtn} onPress={onRefresh}>
+                <RefreshCw color={THEME.text} size={18} style={{ marginRight: 6 }} />
+                <Text style={[styles.refreshBtnText, { color: THEME.text }]}>تحديث القواعد</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {rules.length === 0 ? (
+            <EmptyState
+              icon={BadgeAlert}
+              title="لا توجد قواعد مضافة"
+              subtitle="لم يتم إضافة أي قواعد أو لوائح لهذا الدور حالياً"
+            />
+          ) : (
+            <View style={styles.layoutColumns}>
+              
+              {/* COLUMN 1: General Rules */}
+              <View style={styles.column}>
+                <View style={styles.columnHeader}>
+                  <View style={[styles.columnHeaderIconBg, { backgroundColor: THEME.primary + '18' }]}>
+                    <BookOpen color={THEME.primary} size={20} />
                   </View>
-                )}
-              </View>
-            </View>
-
-            {/* COLUMN 2: Role Specific Rules */}
-            <View style={styles.column}>
-              <View style={styles.columnHeader}>
-                <View style={[styles.columnHeaderIconBg, { backgroundColor: '#8B5CF620' }]}>
-                  <Shield color="#8B5CF6" size={20} />
-                </View>
-                <View style={styles.columnHeaderTexts}>
-                  <Text style={styles.columnTitle}>القواعد الخاصة بالدور</Text>
-                  <Text style={styles.columnSubtitle}>قواعد إضافية خاصة بدورك الوظيفي</Text>
-                </View>
-              </View>
-
-              <View style={styles.cardsList}>
-                {roleRules.length > 0 ? (
-                  roleRules.map((rule, index) => (
-                    <RuleCard 
-                      key={rule._id || index} 
-                      rule={rule} 
-                      index={index} 
-                      accentColor="#8B5CF6" 
-                      isExpanded={!!expandedRules[rule._id]}
-                      onToggle={toggleExpand}
-                      styles={styles}
-                    />
-                  ))
-                ) : (
-                  <View style={styles.noRulesInCol}>
-                    <Text style={styles.noRulesInColText}>لا توجد قواعد خاصة بالدور</Text>
+                  <View style={styles.columnHeaderTexts}>
+                    <Text style={styles.columnTitle}>القواعد العامة</Text>
+                    <Text style={styles.columnSubtitle}>القواعد التي تنطبق على جميع الموظفين</Text>
                   </View>
-                )}
+                </View>
+
+                <View style={styles.cardsList}>
+                  {generalRules.length > 0 ? (
+                    generalRules.map((rule, index) => (
+                      <RuleCard 
+                        key={rule._id || index} 
+                        rule={rule} 
+                        index={index} 
+                        accentColor={THEME.primary} 
+                        isExpanded={!!expandedRules[rule._id]}
+                        onToggle={toggleExpand}
+                        styles={styles}
+                      />
+                    ))
+                  ) : (
+                    <View style={styles.noRulesInCol}>
+                      <Text style={styles.noRulesInColText}>لا توجد قواعد عامة</Text>
+                    </View>
+                  )}
+                </View>
               </View>
+
+              {/* COLUMN 2: Role Specific Rules */}
+              <View style={styles.column}>
+                <View style={styles.columnHeader}>
+                  <View style={[styles.columnHeaderIconBg, { backgroundColor: (THEME.secondary || '#8B5CF6') + '18' }]}>
+                    <Shield color={THEME.secondary || '#8B5CF6'} size={20} />
+                  </View>
+                  <View style={styles.columnHeaderTexts}>
+                    <Text style={styles.columnTitle}>القواعد الخاصة بالدور</Text>
+                    <Text style={styles.columnSubtitle}>قواعد إضافية خاصة بدورك الوظيفي</Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardsList}>
+                  {roleRules.length > 0 ? (
+                    roleRules.map((rule, index) => (
+                      <RuleCard 
+                        key={rule._id || index} 
+                        rule={rule} 
+                        index={index} 
+                        accentColor={THEME.secondary || '#8B5CF6'} 
+                        isExpanded={!!expandedRules[rule._id]}
+                        onToggle={toggleExpand}
+                        styles={styles}
+                      />
+                    ))
+                  ) : (
+                    <View style={styles.noRulesInCol}>
+                      <Text style={styles.noRulesInColText}>لا توجد قواعد خاصة بالدور</Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+
             </View>
+          )}
 
-          </View>
-        )}
-
-      </ScrollView>
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -282,11 +289,6 @@ const createStyles = (THEME, isDesktop) => StyleSheet.create({
     padding: spacing.md, 
     paddingBottom: 100 
   },
-  center: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
   
   banner: {
     borderRadius: 20,
@@ -294,12 +296,8 @@ const createStyles = (THEME, isDesktop) => StyleSheet.create({
     marginBottom: spacing.lg,
     overflow: 'hidden',
     position: 'relative',
+    backgroundColor: THEME.primary,
     ...shadows.md,
-    ...(Platform.OS === 'web' ? {
-      backgroundImage: 'linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)',
-    } : {
-      backgroundColor: '#6366F1',
-    }),
   },
   bannerCircle1: {
     position: 'absolute',
@@ -448,7 +446,7 @@ const createStyles = (THEME, isDesktop) => StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: typography.sm,
+    fontSize: typography.base,
     fontWeight: '800',
     color: THEME.text,
     textAlign: 'right',
@@ -458,84 +456,49 @@ const createStyles = (THEME, isDesktop) => StyleSheet.create({
     backgroundColor: THEME.border,
   },
   cardContentContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 16,
-    backgroundColor: THEME.bg,
+    padding: 20,
   },
   cardBodyContainer: {
     position: 'relative',
   },
   cardBody: {
-    fontSize: typography.sm,
-    color: THEME.textMuted,
-    textAlign: 'right',
+    fontSize: 14,
     lineHeight: 22,
+    color: THEME.text,
+    textAlign: 'right',
   },
   gradientOverlay: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: 24,
-    ...(Platform.OS === 'web' ? {
-      backgroundImage: `linear-gradient(to bottom, rgba(255, 255, 255, 0), ${THEME.bg})`,
-    } : {
-      backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    }),
+    height: 30,
+    backgroundColor: THEME.bg + 'd0',
   },
   expandButtonContainer: {
-    alignItems: 'center',
     marginTop: 12,
+    alignItems: 'flex-start',
   },
   expandButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: radius.full,
+    gap: 4,
     paddingVertical: 6,
-    paddingHorizontal: 16,
-    backgroundColor: 'transparent',
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    backgroundColor: THEME.surface,
   },
   expandButtonText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
-
   noRulesInCol: {
-    paddingVertical: 32,
-    justifyContent: 'center',
+    padding: 20,
     alignItems: 'center',
   },
   noRulesInColText: {
-    fontSize: typography.sm,
     color: THEME.textMuted,
-  },
-
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: 60,
-    backgroundColor: THEME.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: THEME.border,
-    marginTop: spacing.xl,
-  },
-  emptyIconBg: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: THEME.primary + '1a',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  emptyText: { 
-    fontSize: typography.lg, 
-    fontWeight: '700', 
-    color: THEME.text 
+    fontSize: 13,
   },
 });

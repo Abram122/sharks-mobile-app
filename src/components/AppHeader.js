@@ -11,7 +11,7 @@ export default function AppHeader({ title = 'Sharks System', subtitle }) {
   const { THEME, themeName } = useTheme();
   const [notifVisible, setNotifVisible] = useState(false);
   const insets = useSafeAreaInsets();
-  const paddingTop = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 20);
+  const paddingTop = Math.max(insets.top, 12);
 
   return (
     <View style={[styles.headerContainer, { backgroundColor: THEME.surface, borderBottomColor: THEME.border, paddingTop }]}>

@@ -157,11 +157,7 @@ function RootLayoutInner() {
       }
 
       if (isLoginGroup) {
-        if (isDelivery) {
-          router.replace('/(tabs)/deliveries');
-        } else {
-          router.replace('/(tabs)');
-        }
+        router.replace('/(tabs)');
       }
     }
   }, [user, userRole, isDelivery, loading, segments]);

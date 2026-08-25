@@ -83,10 +83,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'الرئيسية',
-          href: isDelivery ? null : undefined,
+          title: isDelivery ? 'التسليمات' : 'الرئيسية',
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="اليوم" IconComponent={CalendarCheck2} focused={focused} THEME={THEME} />
+            <TabIcon
+              label={isDelivery ? 'التسليمات' : 'اليوم'}
+              IconComponent={isDelivery ? ClipboardList : CalendarCheck2}
+              focused={focused}
+              THEME={THEME}
+            />
           ),
         }}
       />
@@ -94,6 +98,7 @@ export default function TabsLayout() {
         name="deliveries"
         options={{
           title: 'التسليمات',
+          href: isDelivery ? null : undefined,
           tabBarIcon: ({ focused }) => (
             <TabIcon label="التسليمات" IconComponent={ClipboardList} focused={focused} THEME={THEME} />
           ),

@@ -7,10 +7,12 @@ import { taskService, galleryAccessService, supplierService, photographerService
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
 import { useTheme } from '../../src/context/ThemeContext';
 import { useAuth } from '../../src/context/AuthContext';
-import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, Search, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
+import { Camera, Clock, Calendar, Hash, Play, CheckCircle2, XCircle, MapPin, BookOpen, Package, Usb, Disc, AlertCircle, Truck, Check, Undo2, User, Phone, Image as ImageIcon } from 'lucide-react-native';
 import AppHeader from '../../src/components/AppHeader';
 import { SkeletonCard } from '../../src/components/SkeletonLoader';
 import { CompletionModal, GalleryModal } from '../../src/components/DeliveryModals';
+import SearchFilterBar from '../../src/components/SearchFilterBar';
+import EmptyState from '../../src/components/EmptyState';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const formatTime = (t) => {
@@ -507,16 +509,24 @@ export default function DeliveriesDashboard() {
 
   useEffect(() => {
     const role = user?.role || user?.admin?.role;
-    if (role === 'delivery-responsible') {
+    if (role === 'delivery-responsible' || role === 'delivery-coordinator') {
       supplierService.getAll().then(res => {
-        const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        setSuppliers(data.filter(s => s.status === 'active'));
-      }).catch(console.error);
+        let raw = res?.data;
+        if (raw && !Array.isArray(raw) && Array.isArray(raw.data)) raw = raw.data;
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(res) ? res : []);
+        setSuppliers(arr.filter(s => s && s.status === 'active'));
+      }).catch(err => {
+        console.warn('[Deliveries] Failed to load suppliers:', err);
+      });
 
       photographerService.getAll({ limit: 1000 }).then(res => {
-        const data = Array.isArray(res.data) ? res.data : (res.data?.data || res || []);
-        setLeaders(data.filter(p => !p.partiallyRemoved && p.status === 'Active'));
-      }).catch(console.error);
+        let raw = res?.data;
+        if (raw && !Array.isArray(raw) && Array.isArray(raw.data)) raw = raw.data;
+        const arr = Array.isArray(raw) ? raw : (Array.isArray(res) ? res : []);
+        setLeaders(arr.filter(p => p && !p.partiallyRemoved && p.status === 'Active'));
+      }).catch(err => {
+        console.warn('[Deliveries] Failed to load photographers:', err);
+      });
     }
   }, [user]);
 
@@ -763,7 +773,10 @@ export default function DeliveriesDashboard() {
     <View style={[styles.container, { backgroundColor: THEME.bg }]}>
 
       {/* ── App Header ── */}
-      <AppHeader title="Sharks Deliveries" subtitle={isDelivery ? 'جدول التسليمات المسندة' : 'Photographer Delivery Dashboard'} />
+      <AppHeader
+        title="جدول التسليمات"
+        subtitle={isDelivery ? 'تذاكر التوصيل والتحصيل المسندة' : 'لوحة تسليمات المصورين'}
+      />
 
       {/* ── Tabs (scrollable) ── */}
       {TABS.length > 0 && (
@@ -794,18 +807,11 @@ export default function DeliveriesDashboard() {
       )}
 
       {/* ── Search ── */}
-      <View style={[styles.searchBar, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
-        <Search size={16} color={THEME.textMuted} />
-        <TextInput
-          style={[styles.searchInput, { color: THEME.text }]}
-          placeholder="ابحث بالرقم التسلسلي، الفندق، العميل..."
-          placeholderTextColor={THEME.textMuted}
-          value={search}
-          onChangeText={setSearch}
-          scrollEnabled={false}
-          multiline={false}
-        />
-      </View>
+      <SearchFilterBar
+        value={search}
+        onChangeText={setSearch}
+        placeholder="ابحث بالرقم التسلسلي، الفندق، العميل..."
+      />
 
       {/* ── Filters (Leader, Supplier, Date Picker) ── */}
       {isDelivery && (
@@ -961,10 +967,11 @@ export default function DeliveriesDashboard() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[themeColor]} />}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 100, gap: spacing.md }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <HeaderIcon size={40} color={THEME.textMuted} />
-              <Text style={[styles.emptyText, { color: THEME.textMuted }]}>لا توجد مهام حالياً</Text>
-            </View>
+            <EmptyState
+              icon={HeaderIcon}
+              title="لا توجد تسليمات حالياً"
+              subtitle={search ? "لم يتم العثور على نتائج مطابقة للبحث" : "ستظهر هنا التذاكر المسندة فور إتاحتها للتوصيل"}
+            />
           }
         />
       )}

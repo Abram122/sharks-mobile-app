@@ -18,7 +18,7 @@ function SubHeader({
   const { THEME } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const paddingTop = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 20);
+  const paddingTop = Math.max(insets.top, 12);
 
   const handleBack = () => {
     if (onBack) {

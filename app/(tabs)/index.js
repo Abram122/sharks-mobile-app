@@ -14,6 +14,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import { useAuth } from '../../src/context/AuthContext';
 import SuperAdminDashboardView from '../../src/components/SuperAdminDashboardView';
 import PhotographerHomeView from '../../src/components/PhotographerHomeView';
+import DeliveriesDashboard from './deliveries';
 
 // ── Super Admin Dashboard ──────────────────────────────────────────────────────
 function SuperAdminScreen({ THEME }) {
@@ -285,6 +286,10 @@ export default function TodayTickets() {
 
   if (isSuperAdmin) {
     return <SuperAdminScreen THEME={THEME} />;
+  }
+
+  if (isDelivery) {
+    return <DeliveriesDashboard />;
   }
 
   return <PhotographerScreen THEME={THEME} user={user} isDelivery={isDelivery} />;

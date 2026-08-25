@@ -82,7 +82,7 @@ export function AuthProvider({ children }) {
 
   const userRole = user?.role || user?.admin?.role;
   const isSuperAdmin = userRole === 'super-admin' || userRole === 'superadmin' || userRole === 'admin' || user?.isAdmin === true;
-  const isDelivery = userRole === 'delivery-responsible';
+  const isDelivery = userRole === 'delivery-responsible' || userRole === 'delivery-coordinator';
   const isPhotographer = userRole === 'photographer' || userRole === 'photographer-responsible';
 
   const contextValue = useMemo(() => ({
