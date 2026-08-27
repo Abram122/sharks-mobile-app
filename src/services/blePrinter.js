@@ -329,7 +329,7 @@ const createNativePrinter = () => {
 
       return Buffer.concat([strToCP864(`${bidiLeft}${spaces}${bidiRight}`), Buffer.from('\n')]);
     },
-    qrcode: (url) => {
+    qrcode: (url, size = 8) => {
       const qrcodeData = Buffer.from(url);
       const store_len = qrcodeData.length + 3;
       const pL = Math.floor(store_len % 256);
@@ -337,7 +337,7 @@ const createNativePrinter = () => {
 
       return Buffer.concat([
         Buffer.from([0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00]), // Model 2
-        Buffer.from([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x08]), // Size 8
+        Buffer.from([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, size]), // Module Size
         Buffer.from([0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x30]), // Error L
         Buffer.from([0x1d, 0x28, 0x6b, pL, pH, 0x31, 0x50, 0x30]), // Store data
         qrcodeData,
@@ -365,9 +365,9 @@ const createNativePrinter = () => {
     append(cmd.init());
     append(cmd.enableArabic());
 
-    // ── HEADER: Centered Logo (Monochrome Raster 384-dot) ──
+    // ── HEADER: Centered Logo (Compact Monochrome Raster 160-dot, ultra-sharp) ──
     try {
-      const logoCmd = getLogoEscPosCommands(24);
+      const logoCmd = getLogoEscPosCommands(32);
       if (logoCmd && logoCmd.length > 0) {
         append(cmd.alignCenter());
         append(logoCmd);
@@ -390,23 +390,18 @@ const createNativePrinter = () => {
       ?.map(p => {
         if (!p || typeof p !== 'object') return null; // skip raw ID strings
         return p.nickName
-          || [p.firstName, p.lastName].filter(Boolean).join(' ')
           || p.fullName
-          || p.username
-          || null;
+          || (p.name ? (typeof p.name === 'object' ? p.name.ar || p.name.en : p.name) : null);
       })
       .filter(Boolean)
       .join(', ') || '-';
-    append(cmd.textLR(ticket.boatName || 'Sharks Trip', photographerNames));
+
+    append(cmd.textLR(ticket.boat?.name || '-', photographerNames));
 
     append(cmd.text('--------------------------------'));
-    append(cmd.textLR(`${t.guest}:`, ticket.clientName || '-'));
-    if (ticket.clientPhone) append(cmd.textLR(`${t.custPhone}:`, ticket.clientPhone));
-    const hasEmail = ticket.clientEmail && ticket.clientEmail.trim();
-    if (hasEmail) {
-      append(cmd.textLR(`Email:`, ticket.clientEmail));
-    }
-    append(cmd.textLR(`${t.hotel}:`, ticket.hotel || '-'));
+    if (ticket.customerName) append(cmd.textLR(`${t.guest}:`, ticket.customerName));
+    if (ticket.customerPhone) append(cmd.textLR(`${t.custPhone}:`, ticket.customerPhone));
+    if (ticket.hotel?.name) append(cmd.textLR(`${t.hotel}:`, ticket.hotel.name));
     if (ticket.roomNumber) append(cmd.textLR(`${t.room}:`, ticket.roomNumber));
 
     if (ticket.deliveryTime) {
@@ -434,13 +429,13 @@ const createNativePrinter = () => {
 
     append(cmd.text('--------------------------------'));
     append(cmd.alignCenter());
-    append(cmd.text('SCAN FOR GALLERY'));
+    append(cmd.text(t.scan));
 
     const galleryUrl = ticket.serialNumber ? `${GALLERY_BASE_URL}/en/my-gallery?code=${ticket.serialNumber}` : null;
 
     if (galleryUrl) {
       append(cmd.feed(1));
-      append(cmd.qrcode(galleryUrl));
+      append(cmd.qrcode(galleryUrl, 8));
       append(cmd.feed(1));
       append(cmd.text(`[ ${ticket.serialNumber} ]`));
     } else {
@@ -458,7 +453,7 @@ const createNativePrinter = () => {
     append(cmd.feed(1));
     const supportLang = translations[lang] ? lang : 'en';
     const supportUrl = `${GALLERY_BASE_URL}/${supportLang}/support`;
-    append(cmd.qrcode(supportUrl));
+    append(cmd.qrcode(supportUrl, 5)); // 30% smaller
     append(cmd.feed(1));
     append(cmd.text(t.orWhatsApp));
     append(cmd.text('WhatsApp: +20 12 833 66 260'));

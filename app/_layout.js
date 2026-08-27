@@ -28,7 +28,7 @@ function RootLayoutInner() {
   const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
   const [otaProgress, setOtaProgress] = useState(null);
   const [otaStatusText, setOtaStatusText] = useState('جاري فحص وتنزيل أحدث نسخة من التحديث...');
-  const appVersion = '3.0.0';
+  const appVersion = '3.0.5';
 
   // ─── Safe Background OTA Check ─────────────────────────────────────────
   useEffect(() => {

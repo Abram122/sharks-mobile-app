@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sharks Group",
     "slug": "sharks-photographer",
-    "version": "3.0.0",
+    "version": "3.0.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,9 +10,7 @@
     "updates": {
       "url": "https://u.expo.dev/9a4a627e-df22-4334-9c8a-146ba26d4f54"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "3.0.0",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
