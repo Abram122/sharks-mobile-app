@@ -365,17 +365,13 @@ const createNativePrinter = () => {
     append(cmd.init());
     append(cmd.enableArabic());
 
-    // ── HEADER: Centered Logo (Compact Monochrome Raster 160-dot, ultra-sharp) ──
-    try {
-      const logoCmd = getLogoEscPosCommands(32);
-      if (logoCmd && logoCmd.length > 0) {
-        append(cmd.alignCenter());
-        append(logoCmd);
-        append(cmd.feed(1));
-      }
-    } catch (e) {
-      console.warn('[BLEPrinter] Logo render error:', e);
-    }
+    // ── HEADER: Bold text header (fast — no raster bitmap delay) ──
+    append(cmd.alignCenter());
+    append(cmd.bold(true));
+    append(cmd.text('*** SHARKS GROUP ***'));
+    append(cmd.bold(false));
+    append(cmd.text('Hurghada Photography Services'));
+    append(cmd.feed(1));
 
     // ── HEADER: Separator ──
     append(cmd.text('--------------------------------'));
@@ -383,7 +379,11 @@ const createNativePrinter = () => {
     // ── TOP DETAILS: 2 per row without titles ──
     append(cmd.alignLeft());
     const dateStr = formatDate(ticket.day, ticket.month, ticket.year);
-    const timeStr = formatTime(ticket.tripTime);
+
+    // Extract trip time: prefer ticket.tripTime, then ticket.trip.tripDate ISO string
+    const rawTripTime = ticket.tripTime
+      || (ticket.trip?.tripDate ? ticket.trip.tripDate : null);
+    const timeStr = formatTime(rawTripTime);
     append(cmd.textLR(dateStr, timeStr));
 
     const photographerNames = ticket.photographers
@@ -396,7 +396,17 @@ const createNativePrinter = () => {
       .filter(Boolean)
       .join(', ') || '-';
 
-    append(cmd.textLR(ticket.boat?.name || '-', photographerNames));
+    // Extract boat name: prefer ticket.boat.name, then ticket.trip.boatId / submarineId / speedId
+    const boatName = ticket.boat?.name
+      || ticket.trip?.boatId?.name
+      || ticket.trip?.submarineId?.name
+      || ticket.trip?.speedId?.name
+      || ticket.trip?.supplierId?.name
+      || ticket.boatName
+      || '-';
+
+    append(cmd.textLR(boatName, photographerNames));
+
 
     append(cmd.text('--------------------------------'));
     if (ticket.customerName) append(cmd.textLR(`${t.guest}:`, ticket.customerName));

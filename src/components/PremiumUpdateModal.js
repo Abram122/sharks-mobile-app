@@ -31,7 +31,7 @@ export default function PremiumUpdateModal({
   statusText = 'جاري تنزيل أحدث نسخة من التحديث...',
   isDownloaded = false,
   onReload = () => {},
-  version = '3.0.5'
+  version = '3.0.8'
 }) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const bounceAnim = useRef(new Animated.Value(0)).current;

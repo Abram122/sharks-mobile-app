@@ -212,7 +212,7 @@ class SmartCache {
     try {
       const {
         boatService, submarineService, speedService, marinaService,
-        tourService, paymentMethodService, currencyService, hotelService,
+        tourService, tourGuideService, paymentMethodService, currencyService, hotelService,
         supplierService, photographerService, rulesService
       } = services;
 
@@ -222,6 +222,7 @@ class SmartCache {
       if (speedService?.getAll) preloads.push(speedService.getAll());
       if (marinaService?.getAll) preloads.push(marinaService.getAll());
       if (tourService?.getAll) preloads.push(tourService.getAll());
+      if (tourGuideService?.getAll) preloads.push(tourGuideService.getAll());
       if (paymentMethodService?.getAll) preloads.push(paymentMethodService.getAll());
       if (currencyService?.getRates) preloads.push(currencyService.getRates());
       if (hotelService?.getAll) preloads.push(hotelService.getAll());

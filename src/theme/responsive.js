@@ -42,11 +42,21 @@ export const moderateScale = (size, factor = 0.5) =>
  */
 export const rs = (size) => moderateScale(size, 0.4);
 
+let appFontScale = 1.0;
+
+export const setAppFontScale = (scale) => {
+  if (typeof scale === 'number' && !isNaN(scale) && scale > 0) {
+    appFontScale = scale;
+  }
+};
+
+export const getAppFontScale = () => appFontScale;
+
 /**
  * rf = Responsive Font — shorthand for moderateScale with factor 0.3
- * Use for fontSize — scales gently so text doesn't get too large on big screens.
+ * Scaled dynamically by user-configured appFontScale.
  */
-export const rf = (size) => moderateScale(size, 0.3);
+export const rf = (size) => Math.round(moderateScale(size, 0.3) * appFontScale);
 
 /**
  * ri = Responsive Icon — scales icons moderately.

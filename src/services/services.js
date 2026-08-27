@@ -121,6 +121,20 @@ export const tourService = {
     }),
 };
 
+export const tourGuideService = {
+  getAll: (options = {}) =>
+    smartCache.fetch('tour_guides_all', () => api.get('/tour-guides'), {
+      memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
+      storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
+      ...options,
+    }),
+  create: async (data) => {
+    const res = await api.post('/tour-guides', data);
+    smartCache.invalidate('tour_guides_all');
+    return res;
+  },
+};
+
 export const paymentMethodService = {
   getAll: (options = {}) =>
     smartCache.fetch('payment_methods_all', () => api.get('/payment-methods'), {

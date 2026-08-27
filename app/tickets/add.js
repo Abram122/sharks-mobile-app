@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Modal, Platform, KeyboardAvoidingView, useWindowDimensions, DeviceEventEmitter } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ticketService, tripService, tourService, paymentMethodService, currencyService, hotelService } from '../../src/services/services';
+import { ticketService, tripService, tourService, tourGuideService, paymentMethodService, currencyService, hotelService } from '../../src/services/services';
 import { addToQueue, cacheFormData, getCachedFormData } from '../../src/services/offlineStorage';
 import { generateSerialNumber } from '../../src/utils/serialUtils';
 import PrinterModal from '../../src/components/PrinterModal';
@@ -28,6 +28,10 @@ export default function AddTicketScreen() {
   const isTablet = width >= 600;
   const { user } = useAuth();
 
+  const scrollRef = useRef(null);
+  const fieldPositions = useRef({});
+  const [errors, setErrors] = useState({});
+
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [checkingTrips, setCheckingTrips] = useState(true);
@@ -37,6 +41,7 @@ export default function AddTicketScreen() {
 
   const [trips, setTrips] = useState([]);
   const [tours, setTours] = useState([]);
+  const [tourGuides, setTourGuides] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [rates, setRates] = useState([]);
   const [hotels, setHotels] = useState([]);
@@ -88,6 +93,7 @@ export default function AddTicketScreen() {
     deliveryTime: '',
     deliveryDate: 'today',
     guidePercentage: '',
+    tourGuide: '',
     tour: '',
     note: '',
     deliveryMethods: {
@@ -139,9 +145,10 @@ export default function AddTicketScreen() {
 
       if (online) {
         try {
-          const [tripsRes, toursRes, pmRes, ratesRes, hotelsRes] = await Promise.all([
+          const [tripsRes, toursRes, guidesRes, pmRes, ratesRes, hotelsRes] = await Promise.all([
             tripService.getToday(),
             tourService.getAll(),
+            tourGuideService.getAll().catch(() => ({ data: { data: [] } })),
             paymentMethodService.getAll(),
             currencyService.getRates(),
             hotelService.getAll(),
@@ -151,12 +158,14 @@ export default function AddTicketScreen() {
           const rawTrips = Array.isArray(tripsRes.data?.data) ? tripsRes.data.data : [];
           loadedTrips = rawTrips.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           const loadedTours = Array.isArray(toursRes.data?.data) ? toursRes.data.data : [];
+          const loadedGuides = Array.isArray(guidesRes.data?.data) ? guidesRes.data.data : [];
           const loadedPms = Array.isArray(pmRes.data?.data) ? pmRes.data.data : [];
           const loadedRates = Array.isArray(ratesRes.data?.data) ? ratesRes.data.data : [];
           const loadedHotels = Array.isArray(hotelsRes.data?.data) ? hotelsRes.data.data : [];
 
           setTrips(loadedTrips);
           setTours(loadedTours);
+          setTourGuides(loadedGuides);
           setPaymentMethods(loadedPms);
           setRates(loadedRates);
           setHotels(loadedHotels);
@@ -164,6 +173,7 @@ export default function AddTicketScreen() {
           await cacheFormData('trips', loadedTrips);
           await cacheFormData('assigned_trips', loadedTrips);
           await cacheFormData('tours', loadedTours);
+          await cacheFormData('tour_guides', loadedGuides);
           await cacheFormData('paymentMethods', loadedPms);
           await cacheFormData('rates', loadedRates);
           await cacheFormData('hotels', loadedHotels);
@@ -171,6 +181,7 @@ export default function AddTicketScreen() {
           console.warn('[AddTicket] Online fetch failed, falling back to cache:', apiErr.message);
           const cachedTrips = (await getCachedFormData('trips')) || (await getCachedFormData('assigned_trips'));
           const cachedTours = await getCachedFormData('tours');
+          const cachedGuides = await getCachedFormData('tour_guides');
           const cachedPms = await getCachedFormData('paymentMethods');
           const cachedRates = await getCachedFormData('rates');
           const cachedHotels = await getCachedFormData('hotels');
@@ -178,6 +189,8 @@ export default function AddTicketScreen() {
           const todayDateStr = new Date().toLocaleDateString('en-CA');
           loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           setTrips(loadedTrips);
+          setTours(Array.isArray(cachedTours) ? cachedTours : []);
+          setTourGuides(Array.isArray(cachedGuides) ? cachedGuides : []);
           setTours(Array.isArray(cachedTours) ? cachedTours : []);
           setPaymentMethods(Array.isArray(cachedPms) ? cachedPms : []);
           setRates(Array.isArray(cachedRates) ? cachedRates : []);
@@ -236,24 +249,21 @@ export default function AddTicketScreen() {
     }
   }, [user]);
 
-  // Initial data load
   useEffect(() => {
     loadAndCheck();
   }, [loadAndCheck]);
 
-  // Network reconnection watcher: when the device comes back online,
-  // automatically refresh trips/tours/hotels with fresh server data.
+  // Periodic network check
   useEffect(() => {
     let isMounted = true;
     const interval = setInterval(async () => {
-      const state = await Network.getNetworkStateAsync();
-      const onlineNow = state.isConnected ?? true;
+      const netState = await Network.getNetworkStateAsync();
+      const onlineNow = netState.isConnected;
 
       if (isMounted && onlineNow !== isOnlineRef.current) {
         isOnlineRef.current = onlineNow;
         setIsOnline(onlineNow);
 
-        // Connection was just restored — silently re-fetch fresh data
         if (onlineNow) {
           console.log('[AddTicket] Connection restored — refreshing trips and form data...');
           loadAndCheck();
@@ -269,22 +279,27 @@ export default function AddTicketScreen() {
 
   const handleSubmit = async () => {
     // 1. Validate required fields
-    const missingFields = [];
-    if (!form.trip) missingFields.push('Trip Selection');
-    if (!form.hotel) missingFields.push('Hotel');
-    if (!form.roomNumber) missingFields.push('Room Number');
-    if (!form.deliveryTime) missingFields.push('Delivery Time');
-    if (!form.paymentMethod) missingFields.push('Payment Method');
-    if (!form.price) missingFields.push('Price');
-    if (includeTour && !form.tour) missingFields.push('Selected Tour');
-    if (includeGuide && !form.guidePercentage) missingFields.push('Guide Commission %');
+    const newErrors = {};
+    if (!form.trip) newErrors.trip = 'Trip is required';
+    if (!form.hotel) newErrors.hotel = form.isPrivateAddress ? 'Private address is required' : 'Hotel is required';
+    if (!form.roomNumber) newErrors.roomNumber = 'Room number is required';
+    if (!form.deliveryTime) newErrors.deliveryTime = 'Delivery time is required';
+    if (!form.paymentMethod) newErrors.paymentMethod = 'Payment method is required';
+    if (!form.price || parseFloat(form.price) <= 0) newErrors.price = 'Price is required';
+    if (includeTour && !form.tour) newErrors.tour = 'Tour selection is required';
+    if (includeGuide && !form.guidePercentage) newErrors.guidePercentage = 'Guide % is required';
 
-    if (missingFields.length > 0) {
-      showAlert(
-        'Required Fields',
-        `Please fill in all required fields:\n• ${missingFields.join('\n• ')}`,
-        'warning'
-      );
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      // Auto-scroll directly to the first missing field smoothly
+      const fieldOrder = ['trip', 'hotel', 'roomNumber', 'deliveryTime', 'paymentMethod', 'price', 'tour', 'guidePercentage'];
+      const firstMissing = fieldOrder.find(key => newErrors[key]);
+      if (firstMissing && fieldPositions.current[firstMissing] !== undefined) {
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, fieldPositions.current[firstMissing] - 16),
+          animated: true,
+        });
+      }
       return;
     }
 
@@ -355,6 +370,7 @@ export default function AddTicketScreen() {
       hasVideo,
       // Format tour and guidePercentage correctly to avoid Zod schema validation errors
       tour: includeTour && form.tour ? form.tour : null,
+      tourGuide: form.tourGuide ? form.tourGuide : null,
       guidePercentage: includeGuide && form.guidePercentage ? parseFloat(form.guidePercentage) || 0 : 0,
     };
 
@@ -432,13 +448,13 @@ export default function AddTicketScreen() {
           icon={Plus}
         />
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent}>
 
           {/* 1. TRIP SELECTION */}
-          <Block style={{ borderColor: THEME.border, borderWidth: 1, backgroundColor: 'transparent' }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-start', marginBottom: 8 }}>
-              <Label text="TRIP SELECTION" required />
-            </View>
+          <Block
+            onLayout={(e) => { fieldPositions.current['trip'] = e.nativeEvent.layout.y; }}
+            style={{ borderColor: errors.trip ? (THEME.danger || '#EF4444') : THEME.border, borderWidth: errors.trip ? 1.5 : 1, backgroundColor: errors.trip ? ((THEME.danger || '#EF4444') + '08') : 'transparent' }}
+          >
             <View style={[styles.inputContainer, { backgroundColor: THEME.bg }]}>
               <MapPin size={16} color={THEME.primary} style={styles.inputIconLeft} />
               <TextInput
@@ -447,12 +463,20 @@ export default function AddTicketScreen() {
                 editable={false}
               />
             </View>
+            {errors.trip && (
+              <Text style={styles.errorText}>{errors.trip}</Text>
+            )}
           </Block>
 
           {/* 2. HOTEL & DELIVERY */}
-          <Block>
+          <Block onLayout={(e) => {
+            const y = e.nativeEvent.layout.y;
+            fieldPositions.current['hotel'] = y;
+            fieldPositions.current['roomNumber'] = y;
+            fieldPositions.current['deliveryTime'] = y;
+          }}>
             <View style={styles.gridRow}>
-              <View style={[styles.gridCol, { width: isTablet ? '68%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '65%', marginBottom: 16 }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                   <Label text={form.isPrivateAddress ? "Private Address" : "Hotel"} required />
                   <CheckboxRight 
@@ -466,7 +490,8 @@ export default function AddTicketScreen() {
                     value={form.hotel} 
                     onChangeText={(v) => set('hotel', v)} 
                     placeholder="Enter private address" 
-                    icon={MapPin} 
+                    icon={MapPin}
+                    error={errors.hotel}
                   />
                 ) : (
                   <SearchableSelect
@@ -474,21 +499,24 @@ export default function AddTicketScreen() {
                     onSelect={(v) => {
                       const h = hotels.find(x => x.name === v);
                       setForm(f => ({ ...f, hotel: v, deliveryLocation: h?.defaultLocation || f.deliveryLocation, deliveryTime: h?.defaultTime || f.deliveryTime }));
+                      setErrors(prev => ({ ...prev, hotel: undefined }));
                     }}
                     options={(Array.isArray(hotels) ? hotels : []).map(h => ({ value: h.name, label: h.name }))}
                     placeholder="Enter hotel name"
                     icon={Building}
+                    error={errors.hotel}
                   />
                 )}
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '28%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '31%', marginBottom: 16 }]}>
                 <Label text="Room Number" required />
-                <DarkInput value={form.roomNumber} onChangeText={(v) => set('roomNumber', v)} placeholder="Enter room number" keyboardType="numeric" />
+                <DarkInput value={form.roomNumber} onChangeText={(v) => set('roomNumber', v)} placeholder="Enter room number" keyboardType="numeric" error={errors.roomNumber} />
               </View>
             </View>
 
-            <View style={styles.gridRow}>
-              <View style={[styles.gridCol, { width: isTablet ? '31%' : '100%', marginBottom: 16 }]}>
+            {/* Delivery Date */}
+            <View style={[styles.gridRow, { marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '100%' }]}>
                 <Label text="Delivery Date" required />
                 <View style={styles.dateToggle}>
                   <TouchableOpacity style={[styles.dateBtn, form.deliveryDate === 'today' && styles.dateBtnActive]} onPress={() => set('deliveryDate', 'today')}>
@@ -499,7 +527,11 @@ export default function AddTicketScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '31%' : '100%', marginBottom: 16 }]}>
+            </View>
+
+            {/* Delivery Time & Delivery Location in ONE Row */}
+            <View style={styles.gridRow}>
+              <View style={[styles.gridCol, { width: '48%', marginBottom: 16 }]}>
                 <Label text="Delivery Time" required />
                 <TouchableOpacity 
                   activeOpacity={0.7} 
@@ -507,11 +539,11 @@ export default function AddTicketScreen() {
                   style={{ width: '100%' }}
                 >
                   <View pointerEvents="none">
-                    <DarkInput value={form.deliveryTime} placeholder="00 : 00" style={{ textAlign: 'center' }} editable={false} />
+                    <DarkInput value={form.deliveryTime} placeholder="00 : 00" style={{ textAlign: 'center' }} editable={false} error={errors.deliveryTime} />
                   </View>
                 </TouchableOpacity>
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '31%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '48%', marginBottom: 16 }]}>
                 <Label text="Delivery Location" required={!form.isPrivateAddress} />
                 <DarkInput value={form.deliveryLocation} onChangeText={(v) => set('deliveryLocation', v)} placeholder="Enter delivery location" icon={MapPin} editable={form.isPrivateAddress} />
               </View>
@@ -541,13 +573,18 @@ export default function AddTicketScreen() {
           </Block>
 
           {/* 4. FINANCE */}
-          <Block>
-            <View style={[styles.gridRow, { alignItems: 'flex-end' }]}>
-              <View style={[styles.gridCol, { width: isTablet ? '30%' : '100%', marginBottom: 16 }]}>
+          <Block onLayout={(e) => {
+            const y = e.nativeEvent.layout.y;
+            fieldPositions.current['paymentMethod'] = y;
+            fieldPositions.current['price'] = y;
+          }}>
+            {/* Row 1: Payment Method and Currency in ONE row */}
+            <View style={[styles.gridRow, { alignItems: 'flex-end', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '58%' }]}>
                 <Label text="PAYMENT METHOD" required />
-                <DarkSelect value={form.paymentMethod} onSelect={v => set('paymentMethod', v)} options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({ value: p._id, label: p.name }))} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} />
+                <DarkSelect value={form.paymentMethod} onSelect={v => set('paymentMethod', v)} options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({ value: p._id, label: p.name }))} error={errors.paymentMethod} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} />
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '15%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '38%' }]}>
                 <Label text="CURRENCY" />
                 <DarkSelect value={form.currency} onSelect={v => set('currency', v)} options={[
                   { value: 'USD', label: 'USD' },
@@ -557,7 +594,11 @@ export default function AddTicketScreen() {
                     .map(r => ({ value: r.currency, label: r.currency }))
                 ]} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} />
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '15%' : '100%', marginBottom: 16 }]}>
+            </View>
+
+            {/* Row 2: Price, Paid, and Remaining in ONE row */}
+            <View style={[styles.gridRow, { alignItems: 'flex-end' }]}>
+              <View style={[styles.gridCol, { width: '31%', marginBottom: 16 }]}>
                 <Label text="PRICE" required />
                 <DarkInput
                   value={form.price}
@@ -569,10 +610,10 @@ export default function AddTicketScreen() {
                       set('paid', String(newPrice));
                     }
                   }}
-                  placeholder="Price" icon={DollarSign} keyboardType="decimal-pad" style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }}
+                  placeholder="Price" icon={DollarSign} keyboardType="decimal-pad" error={errors.price} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }}
                 />
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '15%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '31%', marginBottom: 16 }]}>
                 <Label text="PAID" />
                 <DarkInput
                   value={form.paid}
@@ -588,7 +629,7 @@ export default function AddTicketScreen() {
                   placeholder="Paid" icon={Check} keyboardType="decimal-pad" style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }}
                 />
               </View>
-              <View style={[styles.gridCol, { width: isTablet ? '15%' : '100%', marginBottom: 16 }]}>
+              <View style={[styles.gridCol, { width: '31%', marginBottom: 16 }]}>
                 <Label text="REMAINING" />
                 <View style={[styles.inputContainer, { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }]}>
                   <AlertCircle size={16} color={THEME.warning} style={styles.inputIconLeft} />
@@ -597,14 +638,24 @@ export default function AddTicketScreen() {
               </View>
             </View>
 
-            <View style={{ borderTopWidth: 1, borderTopColor: THEME.border, marginTop: 16, paddingTop: 16 }}>
+            <View
+              onLayout={(e) => {
+                const y = e.nativeEvent.layout.y;
+                fieldPositions.current['tour'] = y;
+                fieldPositions.current['guidePercentage'] = y;
+              }}
+              style={{ borderTopWidth: 1, borderTopColor: THEME.border, marginTop: 16, paddingTop: 16 }}
+            >
               <View style={{ flexDirection: 'row', justifyContent: 'flex-start', marginBottom: 12 }}>
                 <Label text="ADDITIONAL INFORMATION" />
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
                 <CheckboxRight label="Guide" checked={includeGuide} onPress={() => {
                   setIncludeGuide(!includeGuide);
-                  if (includeGuide) set('guidePercentage', '');
+                  if (includeGuide) {
+                    set('guidePercentage', '');
+                    set('tourGuide', '');
+                  }
                 }} />
                 <CheckboxRight label="Tour" checked={includeTour} onPress={() => {
                   setIncludeTour(!includeTour);
@@ -620,20 +671,36 @@ export default function AddTicketScreen() {
                     onSelect={v => set('tour', v)}
                     options={(Array.isArray(tours) ? tours : []).map(t => ({ value: t._id, label: `${t.name} (${t.percentage}%)` }))}
                     placeholder="Select Tour"
+                    error={errors.tour}
                   />
                 </View>
               )}
 
               {includeGuide && (
-                <View style={{ marginBottom: 16 }}>
-                  <Label text="Guide Commission %" required />
-                  <DarkInput
-                    value={form.guidePercentage}
-                    onChangeText={v => set('guidePercentage', v)}
-                    placeholder="Enter guide percentage (e.g. 10)"
-                    keyboardType="numeric"
-                  />
-                </View>
+                <>
+                  <View style={{ marginBottom: 16 }}>
+                    <Label text="Tour Guide" />
+                    <SearchableSelect
+                      label="Tour Guide"
+                      value={form.tourGuide}
+                      onSelect={v => set('tourGuide', v)}
+                      options={(Array.isArray(tourGuides) ? tourGuides : []).map(g => ({ value: g.name, label: g.name }))}
+                      placeholder="Select or enter Tour Guide"
+                      allowCustom
+                    />
+                  </View>
+
+                  <View style={{ marginBottom: 16 }}>
+                    <Label text="Guide Commission %" required />
+                    <DarkInput
+                      value={form.guidePercentage}
+                      onChangeText={v => set('guidePercentage', v)}
+                      placeholder="Enter guide percentage (e.g. 10)"
+                      keyboardType="numeric"
+                      error={errors.guidePercentage}
+                    />
+                  </View>
+                </>
               )}
             </View>
           </Block>
@@ -644,40 +711,151 @@ export default function AddTicketScreen() {
               <Text style={{ color: THEME.text, fontSize: 12, fontWeight: '700' }}>Delivery Methods</Text>
             </View>
             <View style={{ flexDirection: 'column', gap: 12 }}>
-              {[
-                { key: 'cd', label: 'CD' },
-                { key: 'usb', label: 'USB' },
-                { key: 'photoBook', label: 'Photo Book' },
-                { key: 'bigFrame', label: 'Big Frame' },
-                { key: 'smallFrame', label: 'Small Frame' },
-                { key: 'mug', label: 'Mug' },
-                { key: 'print', label: 'Print' },
-                { key: 'photo', label: 'Photo' },
-                { key: 'link', label: 'Link' },
-                { key: 'edit', label: 'Edit' },
-                { key: 'video', label: 'Video' }
-              ].map(({ key, label }) => {
-                const method = form.deliveryMethods[key] || { enabled: false };
-                const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
-                return (
-                  <View key={key} style={[styles.methodBox, { flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}>
-                    <TouchableOpacity style={{ paddingVertical: 4 }} onPress={() => toggleDelivery(key)}>
-                      <CheckboxRight label={label} checked={method.enabled} onPress={() => toggleDelivery(key)} />
-                    </TouchableOpacity>
-                    {showQuantity && (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 12, marginTop: 4 }}>
-                        <Text style={{ fontSize: 12, color: THEME.textMuted, fontWeight: '600' }}>Quantity</Text>
-                        <TextInput
-                          style={{ width: 100, height: 40, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 8, textAlign: 'center', color: THEME.text, fontSize: 16, fontWeight: '700', paddingVertical: 0 }}
-                          keyboardType="numeric"
-                          value={String(method.quantity || '')}
-                          onChangeText={(v) => updateDeliveryQuantity(key, v)}
-                        />
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+              {/* Row 1: Photo & Video */}
+              <View style={styles.gridRow}>
+                {[
+                  { key: 'photo', label: 'Photo' },
+                  { key: 'video', label: 'Video' }
+                ].map(({ key, label }) => {
+                  const method = form.deliveryMethods[key] || { enabled: false };
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  return (
+                    <View key={key} style={[styles.methodBox, { width: '48%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
+                      <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>
+                        <CheckboxRight label={label} checked={!!method.enabled} onPress={() => toggleDelivery(key)} />
+                      </TouchableOpacity>
+                      {showQuantity && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 8, marginTop: 4 }}>
+                          <Text style={{ fontSize: 10, color: THEME.textMuted, fontWeight: '600' }}>Qty</Text>
+                          <TextInput
+                            style={{ width: 50, height: 32, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 6, textAlign: 'center', color: THEME.text, fontSize: 14, fontWeight: '700', paddingVertical: 0 }}
+                            keyboardType="numeric"
+                            value={String(method.quantity || '')}
+                            onChangeText={(v) => updateDeliveryQuantity(key, v)}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {/* Row 2: Link, USB, CD */}
+              <View style={styles.gridRow}>
+                {[
+                  { key: 'link', label: 'Link' },
+                  { key: 'usb', label: 'USB' },
+                  { key: 'cd', label: 'CD' }
+                ].map(({ key, label }) => {
+                  const method = form.deliveryMethods[key] || { enabled: false };
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  return (
+                    <View key={key} style={[styles.methodBox, { width: '31%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
+                      <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>
+                        <CheckboxRight label={label} checked={!!method.enabled} onPress={() => toggleDelivery(key)} />
+                      </TouchableOpacity>
+                      {showQuantity && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 8, marginTop: 4 }}>
+                          <Text style={{ fontSize: 10, color: THEME.textMuted, fontWeight: '600' }}>Qty</Text>
+                          <TextInput
+                            style={{ width: 50, height: 32, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 6, textAlign: 'center', color: THEME.text, fontSize: 14, fontWeight: '700', paddingVertical: 0 }}
+                            keyboardType="numeric"
+                            value={String(method.quantity || '')}
+                            onChangeText={(v) => updateDeliveryQuantity(key, v)}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {/* Row 3: Book & Print */}
+              <View style={styles.gridRow}>
+                {[
+                  { key: 'photoBook', label: 'Book' },
+                  { key: 'print', label: 'Print' }
+                ].map(({ key, label }) => {
+                  const method = form.deliveryMethods[key] || { enabled: false };
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  return (
+                    <View key={key} style={[styles.methodBox, { width: '48%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
+                      <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>
+                        <CheckboxRight label={label} checked={!!method.enabled} onPress={() => toggleDelivery(key)} />
+                      </TouchableOpacity>
+                      {showQuantity && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 8, marginTop: 4 }}>
+                          <Text style={{ fontSize: 10, color: THEME.textMuted, fontWeight: '600' }}>Qty</Text>
+                          <TextInput
+                            style={{ width: 50, height: 32, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 6, textAlign: 'center', color: THEME.text, fontSize: 14, fontWeight: '700', paddingVertical: 0 }}
+                            keyboardType="numeric"
+                            value={String(method.quantity || '')}
+                            onChangeText={(v) => updateDeliveryQuantity(key, v)}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {/* Row 4: Big Frame & Small Frame */}
+              <View style={styles.gridRow}>
+                {[
+                  { key: 'bigFrame', label: 'Big Frame' },
+                  { key: 'smallFrame', label: 'Small Frame' }
+                ].map(({ key, label }) => {
+                  const method = form.deliveryMethods[key] || { enabled: false };
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  return (
+                    <View key={key} style={[styles.methodBox, { width: '48%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
+                      <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>
+                        <CheckboxRight label={label} checked={!!method.enabled} onPress={() => toggleDelivery(key)} />
+                      </TouchableOpacity>
+                      {showQuantity && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 8, marginTop: 4 }}>
+                          <Text style={{ fontSize: 10, color: THEME.textMuted, fontWeight: '600' }}>Qty</Text>
+                          <TextInput
+                            style={{ width: 50, height: 32, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 6, textAlign: 'center', color: THEME.text, fontSize: 14, fontWeight: '700', paddingVertical: 0 }}
+                            keyboardType="numeric"
+                            value={String(method.quantity || '')}
+                            onChangeText={(v) => updateDeliveryQuantity(key, v)}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {/* Row 5: Edit & Mug */}
+              <View style={styles.gridRow}>
+                {[
+                  { key: 'edit', label: 'Edit' },
+                  { key: 'mug', label: 'Mug' }
+                ].map(({ key, label }) => {
+                  const method = form.deliveryMethods[key] || { enabled: false };
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  return (
+                    <View key={key} style={[styles.methodBox, { width: '48%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
+                      <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>
+                        <CheckboxRight label={label} checked={!!method.enabled} onPress={() => toggleDelivery(key)} />
+                      </TouchableOpacity>
+                      {showQuantity && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 8, marginTop: 4 }}>
+                          <Text style={{ fontSize: 10, color: THEME.textMuted, fontWeight: '600' }}>Qty</Text>
+                          <TextInput
+                            style={{ width: 50, height: 32, backgroundColor: THEME.bg, borderWidth: 1, borderColor: THEME.border, borderRadius: 6, textAlign: 'center', color: THEME.text, fontSize: 14, fontWeight: '700', paddingVertical: 0 }}
+                            keyboardType="numeric"
+                            value={String(method.quantity || '')}
+                            onChangeText={(v) => updateDeliveryQuantity(key, v)}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
             </View>
           </Block>
 

@@ -30,15 +30,15 @@ export const colors = {
   pending: '#f39c12',
 };
 
-// Typography — responsive font sizes using rf() so they scale gently on big screens
+// Typography — dynamic responsive font sizes using rf() that reflect user fontScale preference
 export const typography = {
-  xs:   rf(12),
-  sm:   rf(14),
-  base: rf(16),
-  lg:   rf(18),
-  xl:   rf(20),
-  '2xl': rf(24),
-  '3xl': rf(30),
+  get xs() { return rf(12); },
+  get sm() { return rf(14); },
+  get base() { return rf(16); },
+  get lg() { return rf(18); },
+  get xl() { return rf(20); },
+  get '2xl'() { return rf(24); },
+  get '3xl'() { return rf(30); },
 };
 
 // Spacing — responsive spacing using rs() so padding/margins scale proportionally

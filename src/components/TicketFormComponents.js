@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import {
   ChevronDown, Check, Search, CheckCircle2, XCircle,
-  AlertCircle, Info, HelpCircle, Clock
+  AlertCircle, Info, HelpCircle, Clock, Plus
 } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { getCachedTicketStyles } from '../theme/ticketStyles';
@@ -42,53 +42,64 @@ export function DarkInput({
   rightIcon: RightIcon,
   keyboardType = 'default',
   editable = true,
+  error,
   style
 }) {
   const { THEME } = useTheme();
   const { width } = useWindowDimensions();
   const styles = getCachedTicketStyles(THEME, width);
+  const hasError = !!error;
   return (
-    <View style={[styles.inputContainer, style, !editable && { opacity: 0.7 }]}>
-      {Icon && <Icon size={16} color={THEME.textMuted} style={styles.inputIconLeft} />}
-      <TextInput
-        style={[styles.input, Icon && { paddingLeft: 36 }, RightIcon && { paddingRight: 36 }]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={THEME.textMuted}
-        keyboardType={keyboardType}
-        editable={editable}
-      />
-      {RightIcon && <RightIcon size={16} color={THEME.textMuted} style={styles.inputIconRight} />}
+    <View style={{ width: '100%' }}>
+      <View style={[styles.inputContainer, hasError && styles.inputContainerError, style, !editable && { opacity: 0.7 }]}>
+        {Icon && <Icon size={16} color={hasError ? (THEME.danger || '#EF4444') : THEME.textMuted} style={styles.inputIconLeft} />}
+        <TextInput
+          style={[styles.input, Icon && { paddingLeft: 36 }, RightIcon && { paddingRight: 36 }]}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={THEME.textMuted}
+          keyboardType={keyboardType}
+          editable={editable}
+        />
+        {RightIcon && <RightIcon size={16} color={THEME.textMuted} style={styles.inputIconRight} />}
+      </View>
+      {typeof error === 'string' && error.trim().length > 0 && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
     </View>
   );
 }
 
-export function DarkSelect({ value, options, onSelect, placeholder = 'Select...', style }) {
+export function DarkSelect({ value, options = [], onSelect, placeholder = 'Select...', error, style }) {
   const { THEME } = useTheme();
   const { width } = useWindowDimensions();
   const styles = getCachedTicketStyles(THEME, width);
   const [open, setOpen] = useState(false);
-  const selectedOption = options.find(o => String(o.value) === String(value));
+  const selectedOption = (Array.isArray(options) ? options : []).find(o => String(o.value) === String(value));
+  const hasError = !!error;
 
   return (
-    <>
+    <View style={{ width: '100%' }}>
       <TouchableOpacity
-        style={[styles.inputContainer, style]}
+        style={[styles.inputContainer, hasError && styles.inputContainerError, style]}
         activeOpacity={0.7}
         onPress={() => setOpen(true)}
       >
-        <ChevronDown size={16} color={THEME.textMuted} style={styles.inputIconLeft} />
+        <ChevronDown size={16} color={hasError ? (THEME.danger || '#EF4444') : THEME.textMuted} style={styles.inputIconLeft} />
         <Text style={[styles.input, !selectedOption && { color: THEME.textMuted }, { paddingLeft: 36, textAlign: 'left', textAlignVertical: 'center', lineHeight: width >= 600 ? 48 : 44 }]}>
           {selectedOption ? selectedOption.label : placeholder}
         </Text>
       </TouchableOpacity>
+      {typeof error === 'string' && error.trim().length > 0 && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
 
       <Modal visible={open} transparent animationType="fade">
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
           <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
             <ScrollView style={{ maxHeight: 300 }}>
-              {options.map(opt => {
+              {(Array.isArray(options) ? options : []).map(opt => {
                 const isSelected = String(value) === String(opt.value);
                 return (
                   <TouchableOpacity
@@ -107,7 +118,7 @@ export function DarkSelect({ value, options, onSelect, placeholder = 'Select...'
           </View>
         </TouchableOpacity>
       </Modal>
-    </>
+    </View>
   );
 }
 
@@ -140,25 +151,30 @@ export function CheckboxRight({ label, checked, onPress }) {
   );
 }
 
-export function SearchableSelect({ label, value, options, onSelect, placeholder = 'Select...', icon: Icon }) {
+export function SearchableSelect({ label, value, options = [], onSelect, placeholder = 'Select an option', icon: Icon, allowCustom = false, error }) {
   const { THEME } = useTheme();
   const { width } = useWindowDimensions();
   const styles = getCachedTicketStyles(THEME, width);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const hasError = !!error;
 
   const selectedOption = options.find(o => String(o.value) === String(value));
+  const displayLabel = selectedOption ? selectedOption.label : (value || placeholder);
   const filteredOptions = options.filter(opt => opt.label.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <>
-      <TouchableOpacity style={styles.inputContainer} activeOpacity={0.7} onPress={() => { setSearch(''); setOpen(true); }}>
-        <ChevronDown size={16} color={THEME.textMuted} style={styles.inputIconLeft} />
-        <Text style={[styles.input, !selectedOption && { color: THEME.textMuted }, { paddingLeft: 36, paddingRight: Icon ? 36 : 12, textAlign: 'left', textAlignVertical: 'center', lineHeight: width >= 600 ? 48 : 44 }]}>
-          {selectedOption ? selectedOption.label : placeholder}
+    <View style={{ width: '100%' }}>
+      <TouchableOpacity style={[styles.inputContainer, hasError && styles.inputContainerError]} activeOpacity={0.7} onPress={() => { setSearch(''); setOpen(true); }}>
+        <ChevronDown size={16} color={hasError ? (THEME.danger || '#EF4444') : THEME.textMuted} style={styles.inputIconLeft} />
+        <Text style={[styles.input, (!selectedOption && !value) && { color: THEME.textMuted }, { paddingLeft: 36, paddingRight: Icon ? 36 : 12, textAlign: 'left', textAlignVertical: 'center', lineHeight: width >= 600 ? 48 : 44 }]}>
+          {displayLabel}
         </Text>
         {Icon && <Icon size={16} color={THEME.textMuted} style={styles.inputIconRight} />}
       </TouchableOpacity>
+      {typeof error === 'string' && error.trim().length > 0 && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
 
       <Modal visible={open} transparent animationType="fade">
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
@@ -180,7 +196,19 @@ export function SearchableSelect({ label, value, options, onSelect, placeholder 
             </View>
 
             <ScrollView style={{ maxHeight: 300 }}>
-              {filteredOptions.length === 0 ? (
+              {allowCustom && search.trim().length > 0 && !options.some(o => o.label.toLowerCase() === search.trim().toLowerCase()) && (
+                <TouchableOpacity
+                  style={[styles.optionBtn, { backgroundColor: THEME.primary + '18', marginBottom: 8, borderRadius: 10 }]}
+                  onPress={() => { onSelect(search.trim()); setOpen(false); }}
+                >
+                  <Plus size={16} color={THEME.primary} />
+                  <Text style={[styles.optionText, { color: THEME.primary, fontWeight: '700' }]}>
+                    Use "{search.trim()}"
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {filteredOptions.length === 0 && (!allowCustom || !search.trim()) ? (
                 <Text style={styles.noResults}>No results found</Text>
               ) : (
                 filteredOptions.map(opt => {
@@ -203,7 +231,7 @@ export function SearchableSelect({ label, value, options, onSelect, placeholder 
           </View>
         </TouchableOpacity>
       </Modal>
-    </>
+    </View>
   );
 }
 

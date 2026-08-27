@@ -69,6 +69,18 @@ export const createTicketStyles = (THEME, screenWidth = 390) => {
       justifyContent: 'center',
       overflow: 'hidden',
     },
+    inputContainerError: {
+      borderColor: THEME.danger || '#EF4444',
+      borderWidth: 1.5,
+      backgroundColor: (THEME.danger || '#EF4444') + '08',
+    },
+    errorText: {
+      color: THEME.danger || '#EF4444',
+      fontSize: isTablet ? rf(12) : rf(11),
+      fontWeight: '600',
+      marginTop: rs(4),
+      textAlign: 'left',
+    },
     input: {
       flex: 1,
       height: '100%',

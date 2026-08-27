@@ -1,16 +1,17 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider } from '../src/context/ThemeContext';
 import { notificationService } from '../src/services/notificationService';
 import { registerBackgroundSync, triggerManualSync } from '../src/services/backgroundSync';
 import * as Network from 'expo-network';
-import { Alert } from 'react-native';
+import { Alert, DeviceEventEmitter } from 'react-native';
 import { useTheme } from '../src/context/ThemeContext';
 import * as Updates from 'expo-updates';
 import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
 import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
+import { FontSizeProvider } from '../src/context/FontSizeContext';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -25,39 +26,69 @@ function RootLayoutInner() {
   const notifSub = useRef(null);
   const responseSub = useRef(null);
 
+  const appVersion = '3.0.8';
+
   const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
   const [otaProgress, setOtaProgress] = useState(null);
   const [otaStatusText, setOtaStatusText] = useState('جاري فحص وتنزيل أحدث نسخة من التحديث...');
-  const appVersion = '3.0.5';
 
-  // ─── Safe Background OTA Check ─────────────────────────────────────────
-  useEffect(() => {
-    if (__DEV__) return;
-
-    let cancelled = false;
-
-    async function checkOTA() {
-      try {
-        const update = await Updates.checkForUpdateAsync();
-        if (cancelled) return;
-
-        if (update.isAvailable) {
-          await Updates.fetchUpdateAsync();
-        }
-      } catch (err) {
-        console.log('[OTA] Background check:', err.message);
-      }
+  // ─── Direct OTA Check & Fetch Function ───────────────────────────────────
+  const runOtaCheck = useCallback(async (isManual = false) => {
+    if (__DEV__) {
+      if (isManual) Alert.alert('وضع التطوير', 'التحديثات الهوائية غير مفعلة في وضع التطوير المحلي.');
+      return;
     }
 
+    try {
+      if (isManual) {
+        setOtaState('downloading');
+        setOtaStatusText('جاري فحص وجود تحديثات جديدة للسيرفر...');
+      }
+
+      const update = await Updates.checkForUpdateAsync();
+      if (update.isAvailable) {
+        setOtaState('downloading');
+        setOtaStatusText('جاري تنزيل أحدث نسخة من التحديث...');
+        setOtaProgress(null);
+
+        const result = await Updates.fetchUpdateAsync();
+        if (result.isNew) {
+          setOtaProgress(1);
+          setOtaState('ready');
+          setOtaStatusText('تم تنزيل التحديث بنجاح! يرجى إعادة التشغيل لتطبيقه.');
+        } else {
+          setOtaState('idle');
+        }
+      } else {
+        if (isManual) {
+          setOtaState('idle');
+          Alert.alert('✅ تطبيقك محدث', `أنت تستخدم بالفعل أحدث إصدار متاح (v${appVersion}).`);
+        }
+      }
+    } catch (err) {
+      console.log('[OTA] error:', err.message);
+      setOtaState('idle');
+      if (isManual) {
+        Alert.alert('تعذر الفحص', 'تعذر الاتصال بخادم التحديثات. تأكد من اتصال الإنترنت.');
+      }
+    }
+  }, [appVersion]);
+
+  // Background check 1.5s after launch
+  useEffect(() => {
     const timer = setTimeout(() => {
-      checkOTA();
-    }, 4000);
+      runOtaCheck(false);
+    }, 1500);
+
+    const sub = DeviceEventEmitter.addListener('check-ota-update', () => {
+      runOtaCheck(true);
+    });
 
     return () => {
-      cancelled = true;
       clearTimeout(timer);
+      sub.remove();
     };
-  }, []);
+  }, [runOtaCheck]);
 
   // ─── Permissions & Background Sync ─────────────────────────────────────────
   useEffect(() => {
@@ -129,29 +160,10 @@ function RootLayoutInner() {
 
     if (!user && !isLoginGroup) {
       router.replace('/login');
-      const allowedRoles = [
-        'super-admin',
-        'superadmin',
-        'admin',
-        'photographer',
-        'photographer-responsible',
-        'delivery-responsible'
-      ];
-      
-      if (!allowedRoles.includes(userRole)) {
-        Alert.alert(
-          'غير مسموح بالدخول',
-          'عذراً! تطبيق الموبايل مخصص فقط للمصورين، مسؤولي التسليم، والإدارة العليا (Super Admin). يرجى تسجيل الدخول عبر بوابة الويب (Portal).',
-          [{ text: 'حسناً', onPress: async () => { await logout(); router.replace('/login'); } }]
-        );
-        return;
-      }
-
-      if (isLoginGroup) {
-        router.replace('/(tabs)');
-      }
+    } else if (user && isLoginGroup) {
+      router.replace('/(tabs)');
     }
-  }, [user, userRole, isDelivery, loading, segments]);
+  }, [user, loading, segments]);
 
   // Show premium branded splash loader for auth loading
   if (loading) {
@@ -219,10 +231,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <StatusBar hidden={true} style="auto" />
-          <RootLayoutInner />
-        </AuthProvider>
+        <FontSizeProvider>
+          <AuthProvider>
+            <StatusBar hidden={true} style="auto" />
+            <RootLayoutInner />
+          </AuthProvider>
+        </FontSizeProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

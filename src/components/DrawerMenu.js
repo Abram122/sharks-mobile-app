@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform, Alert, TouchableWithoutFeedback, Image, useWindowDimensions, StatusBar, ActivityIndicator, ScrollView } from 'react-native';
-import { Menu, X, LogOut, Sun, Moon, Home, ClipboardList, CheckSquare, BookOpen, Plus, ShieldCheck, ShieldAlert, Ship, FileText, PlusCircle, Camera } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform, Alert, TouchableWithoutFeedback, Image, useWindowDimensions, StatusBar, ActivityIndicator, ScrollView, DeviceEventEmitter } from 'react-native';
+import { Menu, X, LogOut, Sun, Moon, Home, ClipboardList, CheckSquare, BookOpen, Plus, ShieldCheck, ShieldAlert, Ship, FileText, PlusCircle, Camera, Type, RefreshCw } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useFontSize } from '../context/FontSizeContext';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 import { useRouter, usePathname } from 'expo-router';
 import { authService } from '../services/authService';
@@ -124,6 +125,7 @@ export default function DrawerMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const { logout, user, userRole, isSuperAdmin, isDelivery } = useAuth();
   const { THEME, themeName, toggleTheme } = useTheme();
+  const { fontScale, increase, decrease, reset, canIncrease, canDecrease, scaleLabel, isDefault } = useFontSize();
   const router = useRouter();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
@@ -250,6 +252,35 @@ export default function DrawerMenu() {
                     </View>
                   </TouchableOpacity>
 
+                  {/* Font Size Control */}
+                  <View style={[styles.menuItem, { borderBottomColor: THEME.border, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+                    <View style={styles.menuItemLeft}>
+                      <Type color={THEME.primary} size={20} />
+                      <Text style={[styles.menuText, { color: THEME.text }]}>حجم الخط</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <TouchableOpacity
+                        onPress={decrease}
+                        disabled={!canDecrease}
+                        style={[fontSizeBtnStyle(THEME), !canDecrease && { opacity: 0.3 }]}
+                      >
+                        <Text style={{ color: THEME.primary, fontWeight: '900', fontSize: 18, lineHeight: 20 }}>A-</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity onPress={reset} disabled={isDefault} style={[fontSizeBtnStyle(THEME), isDefault && { opacity: 0.35 }]}>
+                        <Text style={{ color: THEME.textMuted, fontWeight: '700', fontSize: 10 }}>{scaleLabel}</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={increase}
+                        disabled={!canIncrease}
+                        style={[fontSizeBtnStyle(THEME), !canIncrease && { opacity: 0.3 }]}
+                      >
+                        <Text style={{ color: THEME.primary, fontWeight: '900', fontSize: 18, lineHeight: 20 }}>A+</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
                   {/* Nav Links */}
                   <View style={styles.navSection}>
                     {navItems.map((item, idx) => {
@@ -283,17 +314,42 @@ export default function DrawerMenu() {
                 {/* Version and Update Info */}
                 <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center', marginBottom: 8 }}>
                   <Text style={{ fontSize: 11, color: THEME.textMuted, fontWeight: '700' }}>
-                    Version 3.0.5
+                    Version 3.0.8
                   </Text>
                   {Updates.updateId ? (
-                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 4, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
                       Update ID: {Updates.updateId.substring(0, 8)}
                     </Text>
                   ) : (
-                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 4 }}>
-                      Local Development Mode
+                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2 }}>
+                      Production OTA Active
                     </Text>
                   )}
+
+                  {/* Manual Check for Updates Button */}
+                  <TouchableOpacity
+                    onPress={() => {
+                      setIsOpen(false);
+                      DeviceEventEmitter.emit('check-ota-update');
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      backgroundColor: THEME.primary + '18',
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 12,
+                      marginTop: 8,
+                      borderWidth: 1,
+                      borderColor: THEME.primary + '33'
+                    }}
+                  >
+                    <RefreshCw size={12} color={THEME.primary} />
+                    <Text style={{ fontSize: 11, color: THEME.primary, fontWeight: '800' }}>
+                      التحقق من التحديثات
+                    </Text>
+                  </TouchableOpacity>
                 </View>
 
                 {/* Logout Button */}
@@ -310,7 +366,21 @@ export default function DrawerMenu() {
   );
 }
 
+
+// Helper — button style for the font-size controls
+const fontSizeBtnStyle = (THEME) => ({
+  width: 36,
+  height: 30,
+  borderRadius: 8,
+  borderWidth: 1.5,
+  borderColor: THEME.primary + '55',
+  backgroundColor: THEME.primary + '12',
+  alignItems: 'center',
+  justifyContent: 'center',
+});
+
 const styles = StyleSheet.create({
+
   burgerBtn: {
     padding: 8,
     borderRadius: radius.md,
