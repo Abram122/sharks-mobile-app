@@ -6,6 +6,15 @@ import * as services from '../services/services';
 
 const AuthContext = createContext(null);
 
+export const ALLOWED_MOBILE_ROLES = [
+  'super-admin',
+  'superadmin',
+  'admin',
+  'photographer',
+  'photographer-responsible',
+  'delivery-responsible'
+];
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,6 +40,15 @@ export function AuthProvider({ children }) {
           return;
         }
 
+        // Validate role on restore
+        const role = storedUser?.role || storedUser?.admin?.role;
+        if (!ALLOWED_MOBILE_ROLES.includes(role)) {
+          await authService.logout();
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+
         // Token and user exist locally. Pre-populate immediately so the app shows dashboard instead of flickering login
         setUser(storedUser);
 
@@ -42,8 +60,15 @@ export function AuthProvider({ children }) {
         const timeout = setTimeout(() => controller.abort(), 5000);
         try {
           const res = await authService.verify();
-          if (res.admin || res.data) {
-            setUser(res.admin || res.data);
+          const verifiedUser = res.admin || res.data;
+          if (verifiedUser) {
+            const verifiedRole = verifiedUser?.role;
+            if (!ALLOWED_MOBILE_ROLES.includes(verifiedRole)) {
+              await authService.logout();
+              setUser(null);
+            } else {
+              setUser(verifiedUser);
+            }
           }
         } catch (error) {
           console.log('[AuthContext] Background verification failed (offline or server error). Sticking to cached session.');
@@ -67,6 +92,16 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const res = await authService.login(email, password);
     const userData = res.data || res.admin || res;
+    const role = userData?.role || userData?.admin?.role;
+
+    if (!ALLOWED_MOBILE_ROLES.includes(role)) {
+      await authService.logout();
+      await clearOfflineStorage();
+      await smartCache.clearAll();
+      setUser(null);
+      throw new Error('عذراً، تطبيق الموبايل مخصص فقط للمصورين، مسؤولي التسليم، والإدارة (Super Admin). يرجى استخدام بوابة الويب.');
+    }
+
     setUser(userData);
     // Preload master data in the background after successful login
     smartCache.preloadMasterData(services);

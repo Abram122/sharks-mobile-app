@@ -129,13 +129,19 @@ function RootLayoutInner() {
 
     if (!user && !isLoginGroup) {
       router.replace('/login');
-    } else if (user) {
-      const allowedRoles = ['super-admin', 'superadmin', 'admin', 'photographer', 'delivery-responsible', 'photographer-responsible', 'delivery-coordinator', 'situation-responsible', 'accountant', 'editors', 'package', 'revisor', 'materials-responsible', 'equipment-responsible'];
+      const allowedRoles = [
+        'super-admin',
+        'superadmin',
+        'admin',
+        'photographer',
+        'photographer-responsible',
+        'delivery-responsible'
+      ];
       
       if (!allowedRoles.includes(userRole)) {
         Alert.alert(
-          'خطأ الصلاحية',
-          `عذراً! حسابك (${userRole}) لا يملك صلاحية الوصول. يرجى التواصل مع مدير النظام.`,
+          'غير مسموح بالدخول',
+          'عذراً! تطبيق الموبايل مخصص فقط للمصورين، مسؤولي التسليم، والإدارة العليا (Super Admin). يرجى تسجيل الدخول عبر بوابة الويب (Portal).',
           [{ text: 'حسناً', onPress: async () => { await logout(); router.replace('/login'); } }]
         );
         return;
