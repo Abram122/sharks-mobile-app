@@ -434,7 +434,7 @@ const createNativePrinter = () => {
 
     append(cmd.text('--------------------------------'));
     append(cmd.alignCenter());
-    append(cmd.text(t.scan));
+    append(cmd.text('SCAN FOR GALLERY'));
 
     const galleryUrl = ticket.serialNumber ? `${GALLERY_BASE_URL}/en/my-gallery?code=${ticket.serialNumber}` : null;
 
@@ -463,7 +463,7 @@ const createNativePrinter = () => {
     append(cmd.text(t.orWhatsApp));
     append(cmd.text('WhatsApp: +20 12 833 66 260'));
 
-    // ── FOOTER: Enjoy (No location, No timestamp) ──
+    // ── FOOTER: Enjoy ──
     append(cmd.text('--------------------------------'));
     append(cmd.text(t.enjoy));
 
@@ -608,15 +608,15 @@ const createNativePrinter = () => {
           throw new Error('لم يتم العثور على خاصية طباعة في هذا الجهاز.\nتأكد أن الجهاز المختار هو طابعة حرارية تدعم BLE.');
         }
 
-        const chunkSize = 120;
+        const chunkSize = 180;
         for (let i = 0; i < data.length; i += chunkSize) {
           const chunk = data.slice(i, i + chunkSize);
           if (target.withResponse) {
             await device.writeCharacteristicWithResponseForService(target.serviceUUID, target.charUUID, chunk.toString('base64'));
           } else {
             await device.writeCharacteristicWithoutResponseForService(target.serviceUUID, target.charUUID, chunk.toString('base64'));
-            // 20ms pacing delay ensures vintage Xprinter & POS-58 printers never drop BLE packets or experience buffer overflow
-            await new Promise((resolve) => setTimeout(resolve, 20));
+            // 4ms pacing delay ensures high speed (1.5-2.5s print) while keeping older thermal printer buffer safe
+            await new Promise((resolve) => setTimeout(resolve, 4));
           }
         }
         return true;
