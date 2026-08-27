@@ -657,24 +657,7 @@ export default function AddTicketScreen() {
                     set('tourGuide', '');
                   }
                 }} />
-                <CheckboxRight label="Tour" checked={includeTour} onPress={() => {
-                  setIncludeTour(!includeTour);
-                  if (includeTour) set('tour', '');
-                }} />
               </View>
-
-              {includeTour && (
-                <View style={{ marginBottom: 16 }}>
-                  <Label text="Tour" required />
-                  <DarkSelect
-                    value={form.tour}
-                    onSelect={v => set('tour', v)}
-                    options={(Array.isArray(tours) ? tours : []).map(t => ({ value: t._id, label: `${t.name} (${t.percentage}%)` }))}
-                    placeholder="Select Tour"
-                    error={errors.tour}
-                  />
-                </View>
-              )}
 
               {includeGuide && (
                 <>
