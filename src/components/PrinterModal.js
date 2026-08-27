@@ -19,6 +19,7 @@ export default function PrinterModal({ ticket, onClose }) {
     { id: 'de', label: 'DE' },
     { id: 'ru', label: 'RU' },
     { id: 'fr', label: 'FR' },
+    { id: 'it', label: 'IT' },
     { id: 'cs', label: 'CS' },
     { id: 'pl', label: 'PL' },
     { id: 'ro', label: 'RO' },

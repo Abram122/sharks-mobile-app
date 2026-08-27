@@ -2,6 +2,7 @@ import { Platform, PermissionsAndroid } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Buffer } from 'buffer';
 import cp864Map from './cp864.json';
+import { getLogoEscPosCommands } from './logoRaster';
 
 const PRINTER_KEY = 'saved_printer_id';
 export { cp864Map };
@@ -121,8 +122,6 @@ const strToCP864 = (str) => {
 
 // ─── Translations ─────────────────────────────────────────────────────────────
 const defaultLabels = {
-  title: "Sharks Group Red Sea",
-  phone: "Tel: +20 12 833 66 260",
   date: "Date",
   time: "Time",
   boat: "Boat",
@@ -135,8 +134,10 @@ const defaultLabels = {
   paid: "Paid",
   remaining: "Remaining",
   note: "Note",
-  location: "Sheraton road, Hurghada",
-  thankYou: "*** THANK YOU -- ENJOY YOUR MEMORIES! ***",
+  enjoy: "*** ENJOY YOUR MEMORIES! ***",
+  supportProblems: "For problems or inquiries:",
+  supportQrLabel: "SCAN FOR SUPPORT LINK",
+  orWhatsApp: "Or via WhatsApp:",
   noQr: "No QR Code",
   custPhone: "Phone",
   delivTime: "Delivery Time",
@@ -147,66 +148,92 @@ const defaultLabels = {
 
 const translations = {
   en: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SCAN FOR GALLERY", validity: "Valid for 30 days", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Phone", delivTime: "Delivery Time",
+    note: "Note", scan: "SCAN FOR GALLERY", validity: "Valid for 30 days",
+    enjoy: "*** ENJOY YOUR MEMORIES! ***", supportProblems: "For problems or inquiries:",
+    supportQrLabel: "SCAN FOR SUPPORT LINK", orWhatsApp: "Or via WhatsApp:",
+    noQr: "No QR Code", custPhone: "Phone", delivTime: "Delivery Time",
     delivLoc: "Delivery Location", today: "Today", tomorrow: "Tomorrow",
     emailPrinted: "Email Printed", yes: "Yes", no: "No"
   },
   de: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SCANNEN FUR GALERIE", validity: "Gultig fur 30 Tage", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telefon", delivTime: "Lieferzeit",
+    note: "Note", scan: "SCANNEN FUR GALERIE", validity: "Gultig fur 30 Tage",
+    enjoy: "*** GENIESSEN SIE IHRE ERINNERUNGEN! ***", supportProblems: "Bei Problemen oder Fragen:",
+    supportQrLabel: "SUPPORT-LINK SCANNEN", orWhatsApp: "Oder per WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Lieferzeit",
     delivLoc: "Lieferort", today: "Heute", tomorrow: "Morgen",
     emailPrinted: "E-Mail gedruckt", yes: "Ja", no: "Nein"
   },
   ru: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SKANIRUYTE DLYA GALEREI", validity: "Deystvitelno 30 dney", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telefon", delivTime: "Vremya dostavki",
+    note: "Note", scan: "SKANIRUYTE DLYA GALEREI", validity: "Deystvitelno 30 dney",
+    enjoy: "*** PRIYATNYH VOSPOMINANIY! ***", supportProblems: "Pri problemah ili voprosah:",
+    supportQrLabel: "SKANIRUYTE DLYA PODDERZHKI", orWhatsApp: "Ili cherez WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Vremya dostavki",
     delivLoc: "Mesto dostavki", today: "Segodnya", tomorrow: "Zavtra",
-    emailPrinted: "Email напечатан", yes: "Да", no: "Нет"
+    emailPrinted: "Email naпечатан", yes: "Da", no: "Net"
   },
   fr: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paye", remaining: "Remaining",
-    note: "Note", scan: "SCANNER POUR LA GALERIE", validity: "Valable 30 jours", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telephone", delivTime: "Heure de livraison",
+    note: "Note", scan: "SCANNER POUR LA GALERIE", validity: "Valable 30 jours",
+    enjoy: "*** PROFITEZ DE VOS SOUVENIRS! ***", supportProblems: "En cas de probleme ou question:",
+    supportQrLabel: "SCANNER LE LIEN SUPPORT", orWhatsApp: "Ou via WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telephone", delivTime: "Heure de livraison",
     delivLoc: "Lieu de livraison", today: "Aujourd'hui", tomorrow: "Demain",
-    emailPrinted: "E-mail imprimé", yes: "Oui", no: "Non"
+    emailPrinted: "E-mail imprime", yes: "Oui", no: "Non"
+  },
+  it: {
+    date: "Data", time: "Ora", boat: "Barca", photographer: "Fotografo",
+    guest: "Ospite", hotel: "Hotel", room: "Numero Camera", items: "Articoli", total: "Totale", paid: "Pagato", remaining: "Rimanente",
+    note: "Nota", scan: "SCANSIONA PER LA GALLERIA", validity: "Valido per 30 giorni",
+    enjoy: "*** GODITI I TUOI RICORDI! ***", supportProblems: "Per problemi o richieste:",
+    supportQrLabel: "SCANSIONA LINK DI SUPPORTO", orWhatsApp: "Oppure via WhatsApp:",
+    noQr: "Nessun codice QR", custPhone: "Telefono", delivTime: "Orario consegna",
+    delivLoc: "Luogo consegna", today: "Oggi", tomorrow: "Domani",
+    emailPrinted: "Email stampata", yes: "Si", no: "No"
   },
   cs: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SKENUJTE PRO GALERII", validity: "Platnost 30 dni", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telefon", delivTime: "Cas doruceni",
+    note: "Note", scan: "SKENUJTE PRO GALERII", validity: "Platnost 30 dni",
+    enjoy: "*** UZIJTE SI SVE VZPOMINKY! ***", supportProblems: "V pripade problemu ci dotazu:",
+    supportQrLabel: "SKENUJTE ODKAZ PODPORY", orWhatsApp: "Nebo pres WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Cas doruceni",
     delivLoc: "Misto doruceni", today: "Dnes", tomorrow: "Zitra",
-    emailPrinted: "E-mail vytištěn", yes: "Ano", no: "Ne"
+    emailPrinted: "E-mail vytisten", yes: "Ano", no: "Ne"
   },
   pl: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SKANUJ DLA GALERII", validity: "Wazne przez 30 dni", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telefon", delivTime: "Czas dostawy",
+    note: "Note", scan: "SKANUJ DLA GALERII", validity: "Wazne przez 30 dni",
+    enjoy: "*** CIESZ SIE WSPOMNIENIAMI! ***", supportProblems: "W razie problemow lub pytan:",
+    supportQrLabel: "SKANUJ LINK WSPARCIA", orWhatsApp: "Lub przez WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Czas dostawy",
     delivLoc: "Miejsce dostawy", today: "Dzisiaj", tomorrow: "Jutro",
     emailPrinted: "E-mail wydrukowany", yes: "Tak", no: "Nie"
   },
   ro: {
-    title: "Sharks Group Red Sea", phone: "Tel: +20 12 833 66 260", date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
-    note: "Note", scan: "SCANEAZA PENTRU GALERIE", validity: "VALABIL 30 DE ZILE", location: "Sheraton road, Hurghada",
-    thankYou: "*** THANK YOU — ENJOY YOUR MEMORIES! ***", noQr: "No QR Code", custPhone: "Telefon", delivTime: "Delivery Time",
+    note: "Note", scan: "SCANEAZA PENTRU GALERIE", validity: "VALABIL 30 DE ZILE",
+    enjoy: "*** BUCURATI-VA DE AMINTIRI! ***", supportProblems: "Pentru probleme sau intrebari:",
+    supportQrLabel: "SCANEAZA LINKUL DE SUPORT", orWhatsApp: "Sau prin WhatsApp:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Delivery Time",
     delivLoc: "Delivery Location", today: "Today", tomorrow: "Tomorrow",
-    emailPrinted: "E-mail tipărit", yes: "Da", no: "Nu"
+    emailPrinted: "E-mail tiparit", yes: "Da", no: "Nu"
   },
   ar: {
-    title: "شاركس جروب البحر الأحمر", phone: "هاتف: +20 12 833 66 260", date: "التاريخ", time: "الوقت", boat: "المركب", photographer: "المصور",
+    date: "التاريخ", time: "الوقت", boat: "المركب", photographer: "المصور",
     guest: "العميل", hotel: "الفندق", room: "رقم الغرفة", items: "الأصناف", total: "الإجمالي", paid: "المدفوع", remaining: "المتبقي",
-    note: "ملاحظة", scan: "امسح للكود", validity: "صالح لمدة 30 يوم", location: "طريق الشيراتون، الغردقة",
-    thankYou: "*** شكراً لكم — استمتعوا بذكرياتكم! ***", noQr: "لا يوجد كود", custPhone: "الهاتف", delivTime: "وقت التسليم",
+    note: "ملاحظة", scan: "امسح للكود", validity: "صالح لمدة 30 يوم",
+    enjoy: "*** استمتعوا بذكرياتكم! ***", supportProblems: "في حال وجود أي مشكلة أو استفسار:",
+    supportQrLabel: "امسح لرابط الدعم والمساعدة", orWhatsApp: "أو تواصل عبر واتساب:",
+    noQr: "لا يوجد كود", custPhone: "الهاتف", delivTime: "وقت التسليم",
     delivLoc: "موقع التسليم", today: "اليوم", tomorrow: "غداً",
     emailPrinted: "طباعة البريد", yes: "نعم", no: "لا"
   }
@@ -331,25 +358,33 @@ const createNativePrinter = () => {
 
   const buildReceipt = (ticket, lang = 'en') => {
     const tLang = translations[lang] || translations.en;
-    const t = { ...defaultLabels, scan: tLang.scan, validity: tLang.validity };
+    const t = { ...defaultLabels, ...tLang };
     const chunks = [];
     const append = (...buffers) => chunks.push(...buffers);
 
     append(cmd.init());
     append(cmd.enableArabic());
 
-    append(cmd.alignCenter(), cmd.bold(true));
-    append(cmd.text(t.title));
-    append(cmd.bold(false));
-    append(cmd.text(t.phone));
+    // ── HEADER: Centered Logo (Monochrome Raster 384-dot) ──
+    try {
+      const logoCmd = getLogoEscPosCommands(24);
+      if (logoCmd && logoCmd.length > 0) {
+        append(cmd.alignCenter());
+        append(logoCmd);
+        append(cmd.feed(1));
+      }
+    } catch (e) {
+      console.warn('[BLEPrinter] Logo render error:', e);
+    }
+
+    // ── HEADER: Separator ──
     append(cmd.text('--------------------------------'));
 
+    // ── TOP DETAILS: 2 per row without titles ──
     append(cmd.alignLeft());
     const dateStr = formatDate(ticket.day, ticket.month, ticket.year);
     const timeStr = formatTime(ticket.tripTime);
-    append(cmd.textLR(`${t.date}:`, dateStr));
-    append(cmd.textLR(`${t.time}:`, timeStr));
-    append(cmd.textLR(`${t.boat}:`, ticket.boatName || 'Sharks Trip'));
+    append(cmd.textLR(dateStr, timeStr));
 
     const photographerNames = ticket.photographers
       ?.map(p => {
@@ -362,7 +397,7 @@ const createNativePrinter = () => {
       })
       .filter(Boolean)
       .join(', ') || '-';
-    append(cmd.textLR(`${t.photographer}:`, photographerNames));
+    append(cmd.textLR(ticket.boatName || 'Sharks Trip', photographerNames));
 
     append(cmd.text('--------------------------------'));
     append(cmd.textLR(`${t.guest}:`, ticket.clientName || '-'));
@@ -416,12 +451,21 @@ const createNativePrinter = () => {
     append(cmd.text(t.validity));
     append(cmd.feed(1));
 
+    // ── SUPPORT & PROBLEMS SECTION ──
     append(cmd.text('--------------------------------'));
-    append(cmd.text(t.location));
-    append(cmd.text(t.thankYou));
-    const now = new Date();
-    const datePrinted = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    append(cmd.text(datePrinted));
+    append(cmd.text(t.supportProblems));
+    append(cmd.text(t.supportQrLabel));
+    append(cmd.feed(1));
+    const supportLang = translations[lang] ? lang : 'en';
+    const supportUrl = `${GALLERY_BASE_URL}/${supportLang}/support`;
+    append(cmd.qrcode(supportUrl));
+    append(cmd.feed(1));
+    append(cmd.text(t.orWhatsApp));
+    append(cmd.text('WhatsApp: +20 12 833 66 260'));
+
+    // ── FOOTER: Enjoy (No location, No timestamp) ──
+    append(cmd.text('--------------------------------'));
+    append(cmd.text(t.enjoy));
 
     append(cmd.feed(4), cmd.cut());
     return Buffer.concat(chunks);
@@ -564,13 +608,15 @@ const createNativePrinter = () => {
           throw new Error('لم يتم العثور على خاصية طباعة في هذا الجهاز.\nتأكد أن الجهاز المختار هو طابعة حرارية تدعم BLE.');
         }
 
-        const chunkSize = 182;
+        const chunkSize = 120;
         for (let i = 0; i < data.length; i += chunkSize) {
           const chunk = data.slice(i, i + chunkSize);
           if (target.withResponse) {
             await device.writeCharacteristicWithResponseForService(target.serviceUUID, target.charUUID, chunk.toString('base64'));
           } else {
             await device.writeCharacteristicWithoutResponseForService(target.serviceUUID, target.charUUID, chunk.toString('base64'));
+            // 20ms pacing delay ensures vintage Xprinter & POS-58 printers never drop BLE packets or experience buffer overflow
+            await new Promise((resolve) => setTimeout(resolve, 20));
           }
         }
         return true;
