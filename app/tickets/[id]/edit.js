@@ -312,7 +312,7 @@ export default function EditTicketScreen() {
     if (!form.roomNumber) newErrors.roomNumber = 'Room number is required';
     if (!form.deliveryTime) newErrors.deliveryTime = 'Delivery time is required';
     if (!form.paymentMethod) newErrors.paymentMethod = 'Payment method is required';
-    if (!form.price || parseFloat(form.price) <= 0) newErrors.price = 'Price is required';
+    if (!form.price || isNaN(parseFloat(form.price)) || parseFloat(form.price) < 0) newErrors.price = 'Price is required';
     if (includeTour && !form.tour) newErrors.tour = 'Tour selection is required';
     if (includeGuide && !form.guidePercentage) newErrors.guidePercentage = 'Guide % is required';
 
@@ -603,8 +603,8 @@ export default function EditTicketScreen() {
                 value={form.price} 
                 onChangeText={v => {
                   set('price', v);
-                  const newPrice = parseFloat(v) || 0;
-                  const currentPaid = parseFloat(form.paid) || 0;
+                  const newPrice = isNaN(parseFloat(v)) ? 0 : parseFloat(v);
+                  const currentPaid = isNaN(parseFloat(form.paid)) ? 0 : parseFloat(form.paid);
                   if (currentPaid > newPrice) {
                     set('paid', String(newPrice));
                   }
