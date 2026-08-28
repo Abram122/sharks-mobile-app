@@ -455,17 +455,16 @@ export default function AddTicketScreen() {
             onLayout={(e) => { fieldPositions.current['trip'] = e.nativeEvent.layout.y; }}
             style={{ borderColor: errors.trip ? (THEME.danger || '#EF4444') : THEME.border, borderWidth: errors.trip ? 1.5 : 1, backgroundColor: errors.trip ? ((THEME.danger || '#EF4444') + '08') : 'transparent' }}
           >
-            <View style={[styles.inputContainer, { backgroundColor: THEME.bg }]}>
-              <MapPin size={16} color={THEME.primary} style={styles.inputIconLeft} />
-              <TextInput
-                style={[styles.input, { color: THEME.text, fontWeight: '700', paddingLeft: 36, textAlign: 'left' }]}
-                value={tripLabel}
-                editable={false}
-              />
-            </View>
-            {errors.trip && (
-              <Text style={styles.errorText}>{errors.trip}</Text>
-            )}
+            <DarkSelect
+              value={form.trip}
+              onSelect={(v) => set('trip', v)}
+              options={trips.map(t => ({
+                value: t._id,
+                label: `${t.boatId?.name || t.submarineId?.name || t.speedId?.name || t.supplierId?.name || 'رحلة'}${getTripTimeStr(t.tripDate)}`
+              }))}
+              placeholder={trips.length > 0 ? "Select Trip" : "No trip assigned"}
+              error={errors.trip}
+            />
           </Block>
 
           {/* 2. HOTEL & DELIVERY */}
