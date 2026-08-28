@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, KeyboardAvoidingView, Dimensions, useWindowDimensions, DeviceEventEmitter } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ticketService, tripService, tourService, tourGuideService, paymentMethodService, currencyService, hotelService } from '../../../src/services/services';
@@ -650,16 +650,13 @@ export default function EditTicketScreen() {
               <Label text="ADDITIONAL INFORMATION" />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-start', gap: 24, flexWrap: 'wrap', marginBottom: 12 }}>
-              <CheckboxRight label="Guide" checked={includeGuide} onPress={() => {
-                setIncludeGuide(!includeGuide);
-                if (includeGuide) {
-                  set('guidePercentage', '');
-                  set('tourGuide', '');
-                }
-              }} />
               <CheckboxRight label="Tour" checked={includeTour} onPress={() => {
                 setIncludeTour(!includeTour);
                 if (includeTour) set('tour', '');
+              }} />
+              <CheckboxRight label="Guide" checked={includeGuide} onPress={() => {
+                setIncludeGuide(!includeGuide);
+                if (includeGuide) set('guidePercentage', '');
               }} />
             </View>
 
@@ -677,30 +674,16 @@ export default function EditTicketScreen() {
             )}
 
             {includeGuide && (
-              <>
-                <View style={{ marginBottom: 16 }}>
-                  <Label text="Tour Guide" />
-                  <SearchableSelect
-                    label="Tour Guide"
-                    value={form.tourGuide}
-                    onSelect={v => set('tourGuide', v)}
-                    options={(Array.isArray(tourGuides) ? tourGuides : []).map(g => ({ value: g.name, label: g.name }))}
-                    placeholder="Select or enter Tour Guide"
-                    allowCustom
-                  />
-                </View>
-
-                <View style={{ marginBottom: 16 }}>
-                  <Label text="Guide Commission %" required />
-                  <DarkInput 
-                    value={form.guidePercentage} 
-                    onChangeText={v => set('guidePercentage', v)} 
-                    placeholder="Enter guide percentage (e.g. 10)" 
-                    keyboardType="numeric"
-                    error={errors.guidePercentage}
-                  />
-                </View>
-              </>
+              <View style={{ marginBottom: 16 }}>
+                <Label text="Guide Commission %" required />
+                <DarkInput 
+                  value={form.guidePercentage} 
+                  onChangeText={v => set('guidePercentage', v)} 
+                  placeholder="Enter guide percentage (e.g. 10)" 
+                  keyboardType="numeric"
+                  error={errors.guidePercentage}
+                />
+              </View>
             )}
           </View>
         </Block>
