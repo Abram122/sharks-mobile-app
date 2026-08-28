@@ -412,7 +412,21 @@ const createNativePrinter = () => {
     const guestName = ticket.clientName || ticket.customerName;
     const guestPhone = ticket.clientPhone || ticket.customerPhone;
     const guestEmail = ticket.clientEmail || ticket.customerEmail;
-    const hotelName = ticket.hotel?.name || (typeof ticket.hotel === 'string' ? ticket.hotel : '');
+    
+    let hotelName = '';
+    if (ticket.isPrivateAddress && ticket.deliveryLocation) {
+      hotelName = ticket.deliveryLocation;
+    } else if (typeof ticket.hotel === 'string' && ticket.hotel.trim()) {
+      hotelName = ticket.hotel;
+    } else if (ticket.hotel && typeof ticket.hotel === 'object') {
+      if (typeof ticket.hotel.name === 'string') hotelName = ticket.hotel.name;
+      else if (typeof ticket.hotel.name === 'object') hotelName = ticket.hotel.name.en || ticket.hotel.name.ar || '';
+      else if (ticket.hotel.hotelName) hotelName = ticket.hotel.hotelName;
+    } else if (ticket.hotelName) {
+      hotelName = ticket.hotelName;
+    } else if (ticket.deliveryLocation) {
+      hotelName = ticket.deliveryLocation;
+    }
 
     if (guestName) append(cmd.textLR(`${t.guest}:`, guestName));
     if (guestPhone) append(cmd.textLR(`${t.custPhone}:`, guestPhone));
