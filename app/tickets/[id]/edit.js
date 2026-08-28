@@ -378,7 +378,7 @@ export default function EditTicketScreen() {
       hasVideo,
       // Format tour and guidePercentage correctly to avoid Zod schema validation errors
       tour: includeTour && form.tour ? form.tour : null,
-      tourGuide: form.tourGuide ? form.tourGuide : null,
+      tourGuide: form.tourGuide || '',
       guidePercentage: includeGuide && form.guidePercentage ? parseFloat(form.guidePercentage) || 0 : 0,
     };
 
