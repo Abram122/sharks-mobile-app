@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { tripService } from '../../src/services/services';
-import { Ship, Trash2, Edit3, Search, X, AlertCircle, Copy, Image as ImageIcon, FileSpreadsheet, Anchor, Gauge, Calendar, Camera, Briefcase, MapPin, Crown } from 'lucide-react-native';
+import { Ship, Trash2, Edit3, Search, X, AlertCircle, Copy, Image as ImageIcon, FileSpreadsheet, Anchor, Gauge, Calendar, Clock, Check, Camera, Briefcase, MapPin, Crown } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import { boatService, submarineService, speedService, marinaService, supplierService, photographerService } from '../../src/services/services';
 
@@ -56,6 +56,33 @@ export default function ManageTripsScreen() {
   const [editTime, setEditTime] = useState('');
   const [updating, setUpdating] = useState(false);
 
+  // Edit Date & Time Picker Modals
+  const [editDatePickerOpen, setEditDatePickerOpen] = useState(false);
+  const [editTimePickerOpen, setEditTimePickerOpen] = useState(false);
+  const [editPickerYear, setEditPickerYear] = useState(new Date().getFullYear());
+  const [editPickerMonth, setEditPickerMonth] = useState(new Date().getMonth() + 1);
+  const [editPickerDay, setEditPickerDay] = useState(new Date().getDate());
+  const [editPickerHour, setEditPickerHour] = useState('09');
+  const [editPickerMinute, setEditPickerMinute] = useState('00');
+
+  const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  const MINUTES = ['00', '15', '30', '45'];
+
+  const editDaysInMonth = new Date(editPickerYear, editPickerMonth, 0).getDate();
+  const EDIT_DAYS = Array.from({ length: editDaysInMonth }, (_, i) => i + 1);
+
+  const applyEditDatePicker = () => {
+    const y = String(editPickerYear);
+    const m = String(editPickerMonth).padStart(2, '0');
+    const d = String(editPickerDay).padStart(2, '0');
+    setEditDate(`${y}-${m}-${d}`);
+    setEditDatePickerOpen(false);
+  };
+
+  const applyEditTimePicker = () => {
+    setEditTime(`${editPickerHour}:${editPickerMinute}`);
+    setEditTimePickerOpen(false);
+  };
 
   // Pagination
   const PAGE_SIZE = 20;
@@ -157,11 +184,34 @@ export default function ManageTripsScreen() {
 
     if (trip.tripDate) {
       const parts = trip.tripDate.split('T');
-      setEditDate(parts[0] || '');
-      setEditTime(parts[1] ? parts[1].substring(0, 5) : '');
+      const dStr = parts[0] || '';
+      const tStr = parts[1] ? parts[1].substring(0, 5) : '';
+      setEditDate(dStr);
+      setEditTime(tStr);
+
+      if (dStr) {
+        const dParts = dStr.split('-');
+        if (dParts.length === 3) {
+          setEditPickerYear(Number(dParts[0]) || new Date().getFullYear());
+          setEditPickerMonth(Number(dParts[1]) || (new Date().getMonth() + 1));
+          setEditPickerDay(Number(dParts[2]) || new Date().getDate());
+        }
+      }
+      if (tStr) {
+        const tParts = tStr.split(':');
+        if (tParts.length >= 2) {
+          setEditPickerHour(tParts[0]);
+          setEditPickerMinute(tParts[1]);
+        }
+      }
     } else {
       setEditDate('');
       setEditTime('');
+      setEditPickerYear(new Date().getFullYear());
+      setEditPickerMonth(new Date().getMonth() + 1);
+      setEditPickerDay(new Date().getDate());
+      setEditPickerHour('09');
+      setEditPickerMinute('00');
     }
   };
 
@@ -701,27 +751,52 @@ export default function ManageTripsScreen() {
                 />
               )}
 
-              {/* 8. Date & Time */}
-              <View style={{ flexDirection: 'row', gap: 10 }}>
+              {/* 8. Date & Time Pickers */}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+                {/* Date Trigger */}
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.label, { color: THEME.text }]}>التاريخ (YYYY-MM-DD):</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: THEME.background, color: THEME.text, borderColor: THEME.border }]}
-                    value={editDate}
-                    onChangeText={setEditDate}
-                    placeholder="2026-08-01"
-                    placeholderTextColor={THEME.textMuted}
-                  />
+                  <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>التاريخ *</Text>
+                  <TouchableOpacity
+                    style={[styles.dateBtnTrigger, {
+                      backgroundColor: editDate ? THEME.primary + '12' : THEME.background,
+                      borderColor: editDate ? THEME.primary : THEME.border,
+                      height: 48
+                    }]}
+                    onPress={() => setEditDatePickerOpen(true)}
+                  >
+                    <Calendar size={18} color={editDate ? THEME.primary : THEME.textMuted} />
+                    <Text style={[styles.dateBtnText, { color: editDate ? THEME.text : THEME.textMuted, fontSize: 13, fontWeight: editDate ? '700' : '400' }]}>
+                      {editDate || 'اختر التاريخ...'}
+                    </Text>
+                    {editDate ? (
+                      <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); setEditDate(''); }}>
+                        <X size={16} color={THEME.textMuted} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </TouchableOpacity>
                 </View>
+
+                {/* Time Trigger */}
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.label, { color: THEME.text }]}>الوقت (HH:mm):</Text>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: THEME.background, color: THEME.text, borderColor: THEME.border }]}
-                    value={editTime}
-                    onChangeText={setEditTime}
-                    placeholder="09:00"
-                    placeholderTextColor={THEME.textMuted}
-                  />
+                  <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>الوقت (اختياري)</Text>
+                  <TouchableOpacity
+                    style={[styles.dateBtnTrigger, {
+                      backgroundColor: editTime ? THEME.primary + '12' : THEME.background,
+                      borderColor: editTime ? THEME.primary : THEME.border,
+                      height: 48
+                    }]}
+                    onPress={() => setEditTimePickerOpen(true)}
+                  >
+                    <Clock size={18} color={editTime ? THEME.primary : THEME.textMuted} />
+                    <Text style={[styles.dateBtnText, { color: editTime ? THEME.text : THEME.textMuted, fontSize: 13, fontWeight: editTime ? '700' : '400' }]}>
+                      {editTime || 'اختر الوقت...'}
+                    </Text>
+                    {editTime ? (
+                      <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); setEditTime(''); }}>
+                        <X size={16} color={THEME.textMuted} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </TouchableOpacity>
                 </View>
               </View>
             </ScrollView>
@@ -833,6 +908,198 @@ export default function ManageTripsScreen() {
                 onPress={applyDatePicker}
               >
                 <Text style={{ color: '#fff', fontWeight: '700' }}>تطبيق الفلتر</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Edit Trip Date Picker Modal ────────────────────────────────────────── */}
+      <Modal
+        visible={editDatePickerOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditDatePickerOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: THEME.surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
+              <Text style={[styles.modalTitle, { color: THEME.text }]}>تحديد تاريخ الرحلة</Text>
+              <TouchableOpacity onPress={() => setEditDatePickerOpen(false)}>
+                <X size={24} color={THEME.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ padding: spacing.md }}>
+              {/* Year */}
+              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>السنة</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {YEARS.map(y => (
+                    <TouchableOpacity
+                      key={y}
+                      onPress={() => setEditPickerYear(y)}
+                      style={[styles.pickerChip, {
+                        backgroundColor: editPickerYear === y ? THEME.primary : THEME.background,
+                        borderColor: editPickerYear === y ? THEME.primary : THEME.border,
+                      }]}
+                    >
+                      <Text style={{ color: editPickerYear === y ? '#fff' : THEME.text, fontWeight: '700' }}>{y}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              {/* Month */}
+              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>الشهر</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {MONTHS.map(m => (
+                    <TouchableOpacity
+                      key={m.v}
+                      onPress={() => {
+                        setEditPickerMonth(m.v);
+                        if (editPickerDay > new Date(editPickerYear, m.v, 0).getDate()) {
+                          setEditPickerDay(1);
+                        }
+                      }}
+                      style={[styles.pickerChip, {
+                        backgroundColor: editPickerMonth === m.v ? THEME.primary : THEME.background,
+                        borderColor: editPickerMonth === m.v ? THEME.primary : THEME.border,
+                      }]}
+                    >
+                      <Text style={{ color: editPickerMonth === m.v ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{m.l}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              {/* Day */}
+              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>اليوم</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {EDIT_DAYS.map(d => (
+                    <TouchableOpacity
+                      key={d}
+                      onPress={() => setEditPickerDay(d)}
+                      style={[styles.pickerChip, styles.pickerDayChip, {
+                        backgroundColor: editPickerDay === d ? THEME.primary : THEME.background,
+                        borderColor: editPickerDay === d ? THEME.primary : THEME.border,
+                      }]}
+                    >
+                      <Text style={{ color: editPickerDay === d ? '#fff' : THEME.text, fontWeight: '700' }}>{d}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              {/* Preview */}
+              <View style={[styles.datePreview, { backgroundColor: THEME.primary + '15', borderColor: THEME.primary }]}>
+                <Calendar size={16} color={THEME.primary} />
+                <Text style={{ color: THEME.primary, fontWeight: '900', fontSize: 15, marginLeft: 8 }}>
+                  {String(editPickerYear)}-{String(editPickerMonth).padStart(2, '0')}-{String(editPickerDay).padStart(2, '0')}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.modalFooter, { borderTopColor: THEME.border }]}>
+              <TouchableOpacity
+                style={[styles.btn, { backgroundColor: THEME.background }]}
+                onPress={() => setEditDatePickerOpen(false)}
+              >
+                <Text style={{ color: THEME.text, fontWeight: '700' }}>إلغاء</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.btn, { backgroundColor: THEME.primary }]}
+                onPress={applyEditDatePicker}
+              >
+                <Text style={{ color: '#fff', fontWeight: '700' }}>تأكيد التاريخ</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Edit Trip Time Picker Modal ────────────────────────────────────────── */}
+      <Modal
+        visible={editTimePickerOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditTimePickerOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: THEME.surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
+              <Text style={[styles.modalTitle, { color: THEME.text }]}>تحديد وقت الرحلة</Text>
+              <TouchableOpacity onPress={() => setEditTimePickerOpen(false)}>
+                <X size={24} color={THEME.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ padding: spacing.md }}>
+              {/* Hour */}
+              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>الساعة</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {HOURS.map(h => (
+                    <TouchableOpacity
+                      key={h}
+                      onPress={() => setEditPickerHour(h)}
+                      style={[styles.pickerChip, {
+                        minWidth: 44,
+                        alignItems: 'center',
+                        backgroundColor: editPickerHour === h ? THEME.primary : THEME.background,
+                        borderColor: editPickerHour === h ? THEME.primary : THEME.border,
+                      }]}
+                    >
+                      <Text style={{ color: editPickerHour === h ? '#fff' : THEME.text, fontWeight: '700' }}>{h}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              {/* Minute */}
+              <Text style={[styles.label, { color: THEME.text, marginBottom: 6 }]}>الدقيقة</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {MINUTES.map(m => (
+                    <TouchableOpacity
+                      key={m}
+                      onPress={() => setEditPickerMinute(m)}
+                      style={[styles.pickerChip, {
+                        minWidth: 48,
+                        alignItems: 'center',
+                        backgroundColor: editPickerMinute === m ? THEME.primary : THEME.background,
+                        borderColor: editPickerMinute === m ? THEME.primary : THEME.border,
+                      }]}
+                    >
+                      <Text style={{ color: editPickerMinute === m ? '#fff' : THEME.text, fontWeight: '700' }}>:{m}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+
+              {/* Preview */}
+              <View style={[styles.datePreview, { backgroundColor: THEME.primary + '15', borderColor: THEME.primary }]}>
+                <Clock size={16} color={THEME.primary} />
+                <Text style={{ color: THEME.primary, fontWeight: '900', fontSize: 15, marginLeft: 8 }}>
+                  {editPickerHour}:{editPickerMinute}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.modalFooter, { borderTopColor: THEME.border }]}>
+              <TouchableOpacity
+                style={[styles.btn, { backgroundColor: THEME.background }]}
+                onPress={() => setEditTimePickerOpen(false)}
+              >
+                <Text style={{ color: THEME.text, fontWeight: '700' }}>إلغاء</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.btn, { backgroundColor: THEME.primary }]}
+                onPress={applyEditTimePicker}
+              >
+                <Text style={{ color: '#fff', fontWeight: '700' }}>تأكيد الوقت</Text>
               </TouchableOpacity>
             </View>
           </View>
