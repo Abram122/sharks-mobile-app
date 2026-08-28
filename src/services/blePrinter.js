@@ -409,9 +409,15 @@ const createNativePrinter = () => {
 
 
     append(cmd.text('--------------------------------'));
-    if (ticket.customerName) append(cmd.textLR(`${t.guest}:`, ticket.customerName));
-    if (ticket.customerPhone) append(cmd.textLR(`${t.custPhone}:`, ticket.customerPhone));
-    if (ticket.hotel?.name) append(cmd.textLR(`${t.hotel}:`, ticket.hotel.name));
+    const guestName = ticket.clientName || ticket.customerName;
+    const guestPhone = ticket.clientPhone || ticket.customerPhone;
+    const guestEmail = ticket.clientEmail || ticket.customerEmail;
+    const hotelName = ticket.hotel?.name || (typeof ticket.hotel === 'string' ? ticket.hotel : '');
+
+    if (guestName) append(cmd.textLR(`${t.guest}:`, guestName));
+    if (guestPhone) append(cmd.textLR(`${t.custPhone}:`, guestPhone));
+    if (guestEmail) append(cmd.textLR(`Email:`, guestEmail));
+    if (hotelName) append(cmd.textLR(`${t.hotel}:`, hotelName));
     if (ticket.roomNumber) append(cmd.textLR(`${t.room}:`, ticket.roomNumber));
 
     if (ticket.deliveryTime) {
