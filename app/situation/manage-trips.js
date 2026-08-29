@@ -16,7 +16,7 @@ import SmartSelect from '../../src/components/SmartSelect';
 import ViewShot from 'react-native-view-shot';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
 import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
 
 export default function ManageTripsScreen() {
@@ -758,29 +758,30 @@ export default function ManageTripsScreen() {
               </View>
 
               {showEditDatePicker && (
-                <DateTimePicker
-                  value={editDate ? parseTripDateTime(editDate).dateObj : new Date()}
+                <CustomDateTimePickerModal
+                  visible={showEditDatePicker}
                   mode="date"
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  onChange={(event, selectedDate) => {
+                  value={editDate}
+                  onCancel={() => setShowEditDatePicker(false)}
+                  onConfirm={(selectedDate) => {
                     setShowEditDatePicker(false);
-                    if (event.type !== 'dismissed' && selectedDate) {
-                      setEditDate(formatLocalDate(selectedDate));
+                    if (selectedDate) {
+                      setEditDate(selectedDate);
                     }
                   }}
                 />
               )}
 
               {showEditTimePicker && (
-                <DateTimePicker
-                  value={editTime ? parseTripDateTime(`${editDate || formatLocalDate(new Date())}T${editTime}`).dateObj : new Date()}
+                <CustomDateTimePickerModal
+                  visible={showEditTimePicker}
                   mode="time"
-                  is24Hour={true}
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  onChange={(event, selectedDate) => {
+                  value={editTime}
+                  onCancel={() => setShowEditTimePicker(false)}
+                  onConfirm={(selectedTime) => {
                     setShowEditTimePicker(false);
-                    if (event.type !== 'dismissed' && selectedDate) {
-                      setEditTime(formatLocalTime(selectedDate));
+                    if (selectedTime) {
+                      setEditTime(selectedTime);
                     }
                   }}
                 />

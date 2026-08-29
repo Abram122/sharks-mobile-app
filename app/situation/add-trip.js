@@ -12,8 +12,8 @@ import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check,
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
+import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
 
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
 
 const EMPTY_TRIP = {
@@ -449,42 +449,36 @@ export default function AddTripScreen() {
             )}
           </TouchableOpacity>
 
-          {/* Native DateTimePicker Handler */}
+          {/* Custom DateTimePicker Handler */}
           {activePicker && (
-            <DateTimePicker
+            <CustomDateTimePickerModal
+              visible={!!activePicker}
+              mode={activePicker.mode}
               value={(() => {
                 if (activePicker.type === 'master') {
-                  if (activePicker.mode === 'date') {
-                    return defaultDate ? parseTripDateTime(defaultDate).dateObj : new Date();
-                  }
-                  return defaultTime ? parseTripDateTime(`${defaultDate || formatLocalDate(new Date())}T${defaultTime}`).dateObj : new Date();
+                  return activePicker.mode === 'date' ? defaultDate : defaultTime;
                 } else if (activePicker.type === 'trip' && typeof activePicker.index === 'number') {
                   const t = trips[activePicker.index];
-                  if (activePicker.mode === 'date') {
-                    return t?.tripDate ? parseTripDateTime(t.tripDate).dateObj : new Date();
-                  }
-                  return t?.tripTime ? parseTripDateTime(`${t?.tripDate || formatLocalDate(new Date())}T${t.tripTime}`).dateObj : new Date();
+                  return activePicker.mode === 'date' ? t?.tripDate : t?.tripTime;
                 }
-                return new Date();
+                return '';
               })()}
-              mode={activePicker.mode}
-              is24Hour={true}
-              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-              onChange={(event, selectedDate) => {
+              onCancel={() => setActivePicker(null)}
+              onConfirm={(selectedVal) => {
                 const pickerState = activePicker;
                 setActivePicker(null);
-                if (event.type !== 'dismissed' && selectedDate) {
+                if (selectedVal) {
                   if (pickerState.type === 'master') {
                     if (pickerState.mode === 'date') {
-                      setDefaultDate(formatLocalDate(selectedDate));
+                      setDefaultDate(selectedVal);
                     } else {
-                      setDefaultTime(formatLocalTime(selectedDate));
+                      setDefaultTime(selectedVal);
                     }
                   } else if (pickerState.type === 'trip' && typeof pickerState.index === 'number') {
                     if (pickerState.mode === 'date') {
-                      handleUpdateTrip(pickerState.index, 'tripDate', formatLocalDate(selectedDate));
+                      handleUpdateTrip(pickerState.index, 'tripDate', selectedVal);
                     } else {
-                      handleUpdateTrip(pickerState.index, 'tripTime', formatLocalTime(selectedDate));
+                      handleUpdateTrip(pickerState.index, 'tripTime', selectedVal);
                     }
                   }
                 }
