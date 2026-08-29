@@ -132,6 +132,13 @@ const runSync = async () => {
 
 // ─── Full background job: sync queue + refresh cache + notify ─────────────────
 const runFullBackgroundJob = async () => {
+  // Do not run background job or send local notifications if user is not logged in
+  const token = await AsyncStorage.getItem('authToken').catch(() => null);
+  if (!token) {
+    console.log('[BGSync] No active user session - skipping background job.');
+    return { synced: 0, failed: 0, refreshed: false, count: 0 };
+  }
+
   const todayKey = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
   // Key from 2 days ago — safe to remove to keep AsyncStorage lean
   const staleKey = new Date(Date.now() - 86400000 * 2).toLocaleDateString('en-CA');

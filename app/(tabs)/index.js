@@ -172,20 +172,40 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
         await cacheFormData('trips', myTrips);
 
         if (myTrips.length > 0 && !notificationFiredRef.current) {
-          const todayKey = `notif_fired_${today}`;
-          const alreadyFired = await AsyncStorage.getItem(todayKey).catch(() => null);
-          if (!alreadyFired) {
-            const vesselNames = myTrips
-              .map(t => t.boatId?.name || t.submarineId?.name || t.speedId?.name || t.supplierId?.name)
-              .filter(Boolean);
-            const vesselText = vesselNames.length > 0 ? vesselNames.join('، ') : 'رحلة البحر';
-            await notificationService.scheduleLocal(
-              '🌊 رحلتك البحرية اليوم',
-              `تم تعيينك اليوم على (${vesselText}). نتمنى لك يوماً سعيداً!`,
-              { route: '/(tabs)' }
+          const isPhotographer = user?.role === 'photographer';
+          const isSuperAdmin = user?.role === 'super-admin' || user?.role === 'superadmin' || user?.role === 'accountant';
+
+          // Filter strictly for photographer's own assigned trips if role is photographer
+          let tripsToNotify = myTrips;
+          if (isPhotographer && user?.employee) {
+            const empId = (user.employee?._id || user.employee)?.toString();
+            tripsToNotify = myTrips.filter(t => 
+              empId && (t.photographers || []).some(p => (p._id || p)?.toString() === empId)
             );
-            await AsyncStorage.setItem(todayKey, '1').catch(() => {});
-            notificationFiredRef.current = true;
+          }
+
+          if (tripsToNotify.length > 0 || isSuperAdmin) {
+            const todayKey = `notif_fired_${user?._id || 'user'}_${today}`;
+            const alreadyFired = await AsyncStorage.getItem(todayKey).catch(() => null);
+            if (!alreadyFired) {
+              const vesselNames = tripsToNotify
+                .map(t => t.boatId?.name || t.submarineId?.name || t.speedId?.name || t.supplierId?.name)
+                .filter(Boolean);
+              const vesselText = vesselNames.length > 0 ? vesselNames.join('، ') : 'رحلة البحر';
+
+              const title = isSuperAdmin ? '📊 جدول رحلات اليوم' : '🌊 رحلتك البحرية اليوم';
+              const body = isSuperAdmin
+                ? `يوجد اليوم إجمالي ${myTrips.length} رحلة مسجلة في النظام.`
+                : `تم تعيينك اليوم على (${vesselText}). نتمنى لك يوماً سعيداً!`;
+
+              await notificationService.scheduleLocal(
+                title,
+                body,
+                { route: '/(tabs)' }
+              );
+              await AsyncStorage.setItem(todayKey, '1').catch(() => {});
+              notificationFiredRef.current = true;
+            }
           }
         }
 

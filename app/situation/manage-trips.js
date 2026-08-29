@@ -607,36 +607,53 @@ export default function ManageTripsScreen() {
           <Text style={styles.exportCanvasTitle}>🚢 جدول عمل الرحلات البحرية</Text>
           {searchDate ? <Text style={styles.exportCanvasSubtitle}>تاريخ الرحلات: {searchDate}</Text> : null}
           
-          <View style={styles.tableHeader}>
-            <Text style={[styles.tableTh, { flex: 1 }]}>اسم المركب</Text>
-            <Text style={[styles.tableTh, { flex: 1 }]}>الغواصة</Text>
-            <Text style={[styles.tableTh, { flex: 1 }]}>Speed</Text>
-            <Text style={[styles.tableTh, { flex: 1 }]}>المرسى</Text>
-            <Text style={[styles.tableTh, { flex: 1.5 }]}>المصورين</Text>
-            <Text style={[styles.tableTh, { flex: 1 }]}>الميعاد</Text>
-          </View>
-
-          {filteredTrips.map((trip, idx) => {
-            const boatName = trip.boatId?.name || trip.boat?.name || '-';
-            const subName = trip.submarineId?.name || trip.submarine?.name || '-';
-            const speedName = trip.speedId?.name || trip.speed?.name || '-';
-            const marinaName = trip.marinaId?.name || trip.marina?.name || trip.marinaName || '-';
-            const photoList = trip.photographers?.length 
-              ? trip.photographers.map(p => p.nickName || p.name || p.fullName).join(', ')
-              : '-';
-            const formattedDate = formatTripDateTime(trip.tripDate);
+          {(() => {
+            const hasSupplier = filteredTrips.some(t => t.supplierId?.name || t.supplier?.name || t.supplierName || t.boatId?.supplier?.name || t.speedId?.supplier?.name || t.submarineId?.supplier?.name);
+            const hasBoat = filteredTrips.some(t => t.boatId?.name || t.boat?.name);
+            const hasSubmarine = filteredTrips.some(t => t.submarineId?.name || t.submarine?.name);
+            const hasSpeed = filteredTrips.some(t => t.speedId?.name || t.speed?.name);
+            const hasMarina = filteredTrips.some(t => t.marinaId?.name || t.marina?.name || t.marinaName);
+            const hasPhotographers = filteredTrips.some(t => t.photographers?.length > 0);
+            const hasTime = filteredTrips.some(t => t.tripDate);
 
             return (
-              <View key={trip.id || trip._id || idx} style={[styles.tableRow, idx % 2 === 1 && styles.tableRowAlt]}>
-                <Text style={[styles.tableTd, { flex: 1, fontWeight: '800', color: '#111' }]}>{boatName}</Text>
-                <Text style={[styles.tableTd, { flex: 1 }]}>{subName}</Text>
-                <Text style={[styles.tableTd, { flex: 1 }]}>{speedName}</Text>
-                <Text style={[styles.tableTd, { flex: 1 }]}>{marinaName}</Text>
-                <Text style={[styles.tableTd, { flex: 1.5, fontSize: 11 }]}>{photoList}</Text>
-                <Text style={[styles.tableTd, { flex: 1, fontWeight: '700', color: '#0284c7' }]}>{formattedDate}</Text>
+              <View>
+                <View style={styles.tableHeader}>
+                  {hasSupplier && <Text style={[styles.tableTh, { flex: 1.2 }]}>المورد</Text>}
+                  {hasBoat && <Text style={[styles.tableTh, { flex: 1 }]}>اسم المركب</Text>}
+                  {hasSubmarine && <Text style={[styles.tableTh, { flex: 1 }]}>الغواصة</Text>}
+                  {hasSpeed && <Text style={[styles.tableTh, { flex: 1 }]}>Speed</Text>}
+                  {hasMarina && <Text style={[styles.tableTh, { flex: 1 }]}>المرسى</Text>}
+                  {hasPhotographers && <Text style={[styles.tableTh, { flex: 1.5 }]}>المصورين</Text>}
+                  {hasTime && <Text style={[styles.tableTh, { flex: 1 }]}>الميعاد</Text>}
+                </View>
+
+                {filteredTrips.map((trip, idx) => {
+                  const supplierName = trip.supplierId?.name || trip.supplier?.name || trip.supplierName || trip.boatId?.supplier?.name || trip.speedId?.supplier?.name || trip.submarineId?.supplier?.name || '-';
+                  const boatName = trip.boatId?.name || trip.boat?.name || '-';
+                  const subName = trip.submarineId?.name || trip.submarine?.name || '-';
+                  const speedName = trip.speedId?.name || trip.speed?.name || '-';
+                  const marinaName = trip.marinaId?.name || trip.marina?.name || trip.marinaName || '-';
+                  const photoList = trip.photographers?.length 
+                    ? trip.photographers.map(p => p.nickName || p.name || p.fullName).join(', ')
+                    : '-';
+                  const formattedDate = formatTripDateTime(trip.tripDate);
+
+                  return (
+                    <View key={trip.id || trip._id || idx} style={[styles.tableRow, idx % 2 === 1 && styles.tableRowAlt]}>
+                      {hasSupplier && <Text style={[styles.tableTd, { flex: 1.2, fontWeight: '800', color: '#0369a1' }]}>{supplierName}</Text>}
+                      {hasBoat && <Text style={[styles.tableTd, { flex: 1, fontWeight: '800', color: '#111' }]}>{boatName}</Text>}
+                      {hasSubmarine && <Text style={[styles.tableTd, { flex: 1 }]}>{subName}</Text>}
+                      {hasSpeed && <Text style={[styles.tableTd, { flex: 1 }]}>{speedName}</Text>}
+                      {hasMarina && <Text style={[styles.tableTd, { flex: 1 }]}>{marinaName}</Text>}
+                      {hasPhotographers && <Text style={[styles.tableTd, { flex: 1.5, fontSize: 11 }]}>{photoList}</Text>}
+                      {hasTime && <Text style={[styles.tableTd, { flex: 1, fontWeight: '700', color: '#0284c7' }]}>{formattedDate}</Text>}
+                    </View>
+                  );
+                })}
               </View>
             );
-          })}
+          })()}
         </ViewShot>
       </View>
 
@@ -672,7 +689,7 @@ export default function ManageTripsScreen() {
               <SmartSelect
                 label="المركب (Boat)"
                 value={editBoatId}
-                options={boats.filter(b => !editSupplierId || (b.supplier?._id || b.supplier) === editSupplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
+                options={boats.filter(b => (b.supplier?._id || b.supplier) === editSupplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
                 onSelect={setEditBoatId}
                 placeholder="اختر المركب..."
                 searchPlaceholder="بحث في المراكب..."
@@ -683,7 +700,7 @@ export default function ManageTripsScreen() {
               <SmartSelect
                 label="الغواصة (Submarine)"
                 value={editSubmarineId}
-                options={submarines.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                options={submarines.filter(s => (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
                 onSelect={setEditSubmarineId}
                 placeholder="اختر الغواصة..."
                 searchPlaceholder="بحث في الغواصات..."
@@ -694,7 +711,7 @@ export default function ManageTripsScreen() {
               <SmartSelect
                 label="السبيد بووت (Speedboat)"
                 value={editSpeedId}
-                options={speeds.filter(s => !editSupplierId || (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                options={speeds.filter(s => (s.supplier?._id || s.supplier) === editSupplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
                 onSelect={setEditSpeedId}
                 placeholder="اختر السبيد بووت..."
                 searchPlaceholder="بحث في السبيد بووت..."

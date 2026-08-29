@@ -436,7 +436,7 @@ export default function AddTripScreen() {
                 <SmartSelect
                   label="المركب (Boat)"
                   value={trip.boatId}
-                  options={boats.filter(b => !trip.supplierId || (b.supplier?._id || b.supplier) === trip.supplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
+                  options={boats.filter(b => (b.supplier?._id || b.supplier) === trip.supplierId).map(b => ({ value: b._id || b.id, label: b.name }))}
                   onSelect={(val) => handleUpdateTrip(idx, 'boatId', val)}
                   placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر المركب...'}
                   searchPlaceholder="بحث في المراكب..."
@@ -448,7 +448,7 @@ export default function AddTripScreen() {
                 <SmartSelect
                   label="الغواصة (Submarine)"
                   value={trip.submarineId}
-                  options={submarines.filter(s => !trip.supplierId || (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                  options={submarines.filter(s => (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
                   onSelect={(val) => handleUpdateTrip(idx, 'submarineId', val)}
                   placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر الغواصة...'}
                   searchPlaceholder="بحث في الغواصات..."
@@ -460,7 +460,7 @@ export default function AddTripScreen() {
                 <SmartSelect
                   label="السبيد بووت (Speedboat)"
                   value={trip.speedId}
-                  options={speeds.filter(s => !trip.supplierId || (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
+                  options={speeds.filter(s => (s.supplier?._id || s.supplier) === trip.supplierId).map(s => ({ value: s._id || s.id, label: s.name }))}
                   onSelect={(val) => handleUpdateTrip(idx, 'speedId', val)}
                   placeholder={!trip.supplierId ? 'اختر المورد أولاً...' : 'اختر السبيد بووت...'}
                   searchPlaceholder="بحث في السبيد بووت..."
