@@ -21,6 +21,18 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
   const safeTickets = Array.isArray(tickets) ? tickets : [];
   const totalInEGP = safeTickets.reduce((s, t) => s + (t.priceInEGP || 0), 0);
 
+  const totalPhotoBooks = safeTickets.reduce((sum, t) => {
+    const isEnabled = t.photoBook || t.deliveryMethods?.photoBook?.enabled;
+    const qty = isEnabled ? (Number(t.deliveryMethods?.photoBook?.quantity) || Number(t.photoBookQuantity) || 1) : 0;
+    return sum + qty;
+  }, 0);
+
+  const totalUSBs = safeTickets.reduce((sum, t) => {
+    const isEnabled = t.deliveryMethods?.usb?.enabled;
+    const qty = isEnabled ? (Number(t.deliveryMethods?.usb?.quantity) || 1) : 0;
+    return sum + qty;
+  }, 0);
+
   return (
     <View style={styles.container}>
       {/* Trip Header (Touchable for collapsing/uncollapsing) */}
@@ -44,8 +56,20 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
 
         <View style={styles.headerRight}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.ticketCount}>{safeTickets.length} تذكرة</Text>
+            <View style={{ alignItems: 'flex-end', gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {totalPhotoBooks > 0 && (
+                  <View style={styles.badgeItem}>
+                    <Text style={styles.badgeText}>📖 {totalPhotoBooks}</Text>
+                  </View>
+                )}
+                {totalUSBs > 0 && (
+                  <View style={styles.badgeItem}>
+                    <Text style={styles.badgeText}>💾 {totalUSBs}</Text>
+                  </View>
+                )}
+                <Text style={styles.ticketCount}>{safeTickets.length} تذكرة</Text>
+              </View>
               {totalInEGP > 0 && (
                 <Text style={styles.total}>EGP {totalInEGP.toLocaleString()}</Text>
               )}
@@ -171,6 +195,19 @@ const createStyles = (THEME) => StyleSheet.create({
   tripDateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tripDate: { fontSize: typography.xs, color: 'rgba(255,255,255,0.8)', fontWeight: '500' },
   ticketCount: { fontSize: typography.sm, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
+  badgeItem: {
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  badgeText: {
+    fontSize: 11,
+    color: '#fff',
+    fontWeight: '800',
+  },
   total: { fontSize: typography.base, color: '#fff', fontWeight: '700', marginTop: 2 },
 
   ticket: { borderBottomWidth: 1, borderBottomColor: THEME.border },
