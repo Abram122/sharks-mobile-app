@@ -114,14 +114,14 @@ export default function AddTicketScreen() {
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const toggleDelivery = (key) => setForm(f => {
     const currentlyEnabled = f.deliveryMethods[key]?.enabled;
-    const isLinkOrVideo = key === 'link' || key === 'video';
+    const isNoQuantityItem = key === 'link' || key === 'video' || key === 'edit' || key === 'photo';
     return {
       ...f,
       deliveryMethods: {
         ...f.deliveryMethods,
         [key]: {
           enabled: !currentlyEnabled,
-          quantity: !currentlyEnabled && !isLinkOrVideo ? '1' : f.deliveryMethods[key]?.quantity
+          quantity: !currentlyEnabled && !isNoQuantityItem ? '1' : f.deliveryMethods[key]?.quantity
         }
       }
     };
@@ -700,7 +700,7 @@ export default function AddTicketScreen() {
                   { key: 'video', label: 'Video' }
                 ].map(({ key, label }) => {
                   const method = form.deliveryMethods[key] || { enabled: false };
-                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit';
+                  const showQuantity = method.enabled && key !== 'link' && key !== 'video' && key !== 'edit' && key !== 'photo';
                   return (
                     <View key={key} style={[styles.methodBox, { width: '48%', flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: 10, minHeight: 48, justifyContent: 'center' }]}>
                       <TouchableOpacity style={{ paddingVertical: 2 }} onPress={() => toggleDelivery(key)}>

@@ -13,6 +13,9 @@ import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
 
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
+
 const EMPTY_TRIP = {
   supplierId: '',
   boatId: '',
@@ -38,6 +41,9 @@ export default function AddTripScreen() {
   // Default Date/Time Auto-fill tools
   const [defaultDate, setDefaultDate] = useState('');
   const [defaultTime, setDefaultTime] = useState('');
+
+  // Native Picker Modal State: { type: 'master'|'trip', index?: number, mode: 'date'|'time' }
+  const [activePicker, setActivePicker] = useState(null);
 
   // Metadata dropdown options
   const [boats, setBoats] = useState([]);
@@ -116,64 +122,6 @@ export default function AddTripScreen() {
     setTrips(updated);
   };
 
-  // ── Inline Selector State (activeSelectField: { tripIndex, field }) ──────────
-  const [activeSelectField, setActiveSelectField] = useState(null);
-  const [inlineSearchQuery, setInlineSearchQuery] = useState('');
-
-  // Date & Time Picker Modal State
-  // pickerTarget: { type: 'master'|'trip', index?: number, field: 'date'|'time' }
-  const [datePickerTarget, setDatePickerTarget] = useState(null);
-  const now = new Date();
-  const [pYear, setPYear] = useState(now.getFullYear());
-  const [pMonth, setPMonth] = useState(now.getMonth() + 1);
-  const [pDay, setPDay] = useState(now.getDate());
-
-  const [timePickerTarget, setTimePickerTarget] = useState(null);
-  const [pHour, setPHour] = useState('09');
-  const [pMinute, setPMinute] = useState('00');
-
-  const YEARS = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
-  const MONTHS = [
-    { v: 1, l: 'يناير' }, { v: 2, l: 'فبراير' }, { v: 3, l: 'مارس' },
-    { v: 4, l: 'أبريل' }, { v: 5, l: 'مايو' }, { v: 6, l: 'يونيو' },
-    { v: 7, l: 'يوليو' }, { v: 8, l: 'أغسطس' }, { v: 9, l: 'سبتمبر' },
-    { v: 10, l: 'أكتوبر' }, { v: 11, l: 'نوفمبر' }, { v: 12, l: 'ديسمبر' },
-  ];
-  const daysInM = new Date(pYear, pMonth, 0).getDate();
-  const DAYS = Array.from({ length: daysInM }, (_, i) => i + 1);
-
-  const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-  const MINUTES = ['00', '15', '30', '45'];
-
-  const applySelectedDateFor = (targetType, index) => {
-    const formatted = `${pYear}-${String(pMonth).padStart(2, '0')}-${String(pDay).padStart(2, '0')}`;
-    if (targetType === 'master') {
-      setDefaultDate(formatted);
-    } else if (targetType === 'trip' && typeof index === 'number') {
-      handleUpdateTrip(index, 'tripDate', formatted);
-    }
-    setActiveSelectField(null);
-  };
-
-  const applySelectedTimeFor = (targetType, index) => {
-    const formatted = `${pHour}:${pMinute}`;
-    if (targetType === 'master') {
-      setDefaultTime(formatted);
-    } else if (targetType === 'trip' && typeof index === 'number') {
-      handleUpdateTrip(index, 'tripTime', formatted);
-    }
-    setActiveSelectField(null);
-  };
-
-  const toggleInlineSelect = (tripIndex, field) => {
-    if (activeSelectField && activeSelectField.tripIndex === tripIndex && activeSelectField.field === field) {
-      setActiveSelectField(null);
-    } else {
-      setActiveSelectField({ tripIndex, field });
-      setInlineSearchQuery('');
-    }
-  };
-
   const applyDefaultDateTimeToAll = () => {
     if (!defaultDate && !defaultTime) {
       Alert.alert('تنبيه', 'يرجى إدخال التاريخ أو الوقت الافتراضي أولاً');
@@ -219,12 +167,7 @@ export default function AddTripScreen() {
     setSubmitting(true);
     try {
       const formattedTrips = trips.map((t) => {
-        let finalDateTime = null;
-        if (t.tripDate && t.tripTime) {
-          finalDateTime = `${t.tripDate}T${t.tripTime}`;
-        } else if (t.tripDate) {
-          finalDateTime = `${t.tripDate}T00:00`;
-        }
+        const finalDateTime = combineTripDateTime(t.tripDate, t.tripTime);
 
         return {
           supplierId: t.supplierId,
@@ -288,7 +231,7 @@ export default function AddTripScreen() {
             <View style={styles.autoFillInputsRow}>
               <TouchableOpacity
                 style={[styles.dateSelectBtn, { backgroundColor: THEME.background, borderColor: defaultDate ? THEME.primary : THEME.border }]}
-                onPress={() => toggleInlineSelect('master', 'date')}
+                onPress={() => setActivePicker({ type: 'master', mode: 'date' })}
               >
                 <Calendar size={16} color={defaultDate ? THEME.primary : THEME.textMuted} />
                 <Text style={{ color: defaultDate ? THEME.text : THEME.textMuted, fontWeight: defaultDate ? '700' : '400', fontSize: 13, flex: 1 }}>
@@ -301,7 +244,7 @@ export default function AddTripScreen() {
 
               <TouchableOpacity
                 style={[styles.dateSelectBtn, { backgroundColor: THEME.background, borderColor: defaultTime ? THEME.primary : THEME.border }]}
-                onPress={() => toggleInlineSelect('master', 'time')}
+                onPress={() => setActivePicker({ type: 'master', mode: 'time' })}
               >
                 <Clock size={16} color={defaultTime ? THEME.primary : THEME.textMuted} />
                 <Text style={{ color: defaultTime ? THEME.text : THEME.textMuted, fontWeight: defaultTime ? '700' : '400', fontSize: 13, flex: 1 }}>
@@ -312,81 +255,6 @@ export default function AddTripScreen() {
                 ) : null}
               </TouchableOpacity>
             </View>
-
-            {/* Master Inline Date Picker */}
-            {activeSelectField?.tripIndex === 'master' && activeSelectField?.field === 'date' && (
-              <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary, marginTop: 10 }]}>
-                <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>السنة</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {YEARS.map(y => (
-                      <TouchableOpacity key={y} onPress={() => setPYear(y)} style={[styles.pickerChipItem, { backgroundColor: pYear === y ? THEME.primary : THEME.surface, borderColor: pYear === y ? THEME.primary : THEME.border }]}>
-                        <Text style={{ color: pYear === y ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{y}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الشهر</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {MONTHS.map(m => (
-                      <TouchableOpacity key={m.v} onPress={() => { setPMonth(m.v); if (pDay > new Date(pYear, m.v, 0).getDate()) setPDay(1); }} style={[styles.pickerChipItem, { backgroundColor: pMonth === m.v ? THEME.primary : THEME.surface, borderColor: pMonth === m.v ? THEME.primary : THEME.border }]}>
-                        <Text style={{ color: pMonth === m.v ? '#fff' : THEME.text, fontWeight: '700', fontSize: 11 }}>{m.l}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>اليوم</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {DAYS.map(d => (
-                      <TouchableOpacity key={d} onPress={() => setPDay(d)} style={[styles.pickerChipItem, { minWidth: 34, alignItems: 'center', backgroundColor: pDay === d ? THEME.primary : THEME.surface, borderColor: pDay === d ? THEME.primary : THEME.border }]}>
-                        <Text style={{ color: pDay === d ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{d}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                <TouchableOpacity style={[styles.applyMasterBtn, { backgroundColor: THEME.primary, marginTop: 4 }]} onPress={() => applySelectedDateFor('master')}>
-                  <Check size={16} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>تأكيد التاريخ الافتراضي</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {/* Master Inline Time Picker */}
-            {activeSelectField?.tripIndex === 'master' && activeSelectField?.field === 'time' && (
-              <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary, marginTop: 10 }]}>
-                <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الساعة</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {HOURS.map(h => (
-                      <TouchableOpacity key={h} onPress={() => setPHour(h)} style={[styles.pickerChipItem, { minWidth: 40, alignItems: 'center', backgroundColor: pHour === h ? THEME.primary : THEME.surface, borderColor: pHour === h ? THEME.primary : THEME.border }]}>
-                        <Text style={{ color: pHour === h ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{h}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الدقيقة</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {MINUTES.map(m => (
-                      <TouchableOpacity key={m} onPress={() => setPMinute(m)} style={[styles.pickerChipItem, { minWidth: 44, alignItems: 'center', backgroundColor: pMinute === m ? THEME.primary : THEME.surface, borderColor: pMinute === m ? THEME.primary : THEME.border }]}>
-                        <Text style={{ color: pMinute === m ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>:{m}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </ScrollView>
-
-                <TouchableOpacity style={[styles.applyMasterBtn, { backgroundColor: THEME.primary, marginTop: 4 }]} onPress={() => applySelectedTimeFor('master')}>
-                  <Check size={16} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>تأكيد الوقت الافتراضي</Text>
-                </TouchableOpacity>
-              </View>
-            )}
 
             <TouchableOpacity
               style={[styles.applyMasterBtn, { backgroundColor: THEME.primary }]}
@@ -479,13 +347,13 @@ export default function AddTripScreen() {
                   icon={MapPin}
                 />
 
-                {/* Date & Time Inputs Row (Inline Pickers) */}
+                {/* Date & Time Inputs Row (Native Picker Triggers) */}
                 <View style={styles.dateTimeInputsRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>التاريخ *</Text>
                     <TouchableOpacity
                       style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.tripDate ? THEME.primary : THEME.border }]}
-                      onPress={() => toggleInlineSelect(idx, 'date')}
+                      onPress={() => setActivePicker({ type: 'trip', index: idx, mode: 'date' })}
                     >
                       <Calendar size={16} color={trip.tripDate ? THEME.primary : THEME.textMuted} style={{ marginRight: 6 }} />
                       <Text style={{ color: trip.tripDate ? THEME.text : THEME.textMuted, fontWeight: trip.tripDate ? '700' : '400', fontSize: 13, flex: 1 }}>
@@ -501,7 +369,7 @@ export default function AddTripScreen() {
                     <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الوقت (اختياري)</Text>
                     <TouchableOpacity
                       style={[styles.selectTrigger, { backgroundColor: THEME.background, borderColor: trip.tripTime ? THEME.primary : THEME.border }]}
-                      onPress={() => toggleInlineSelect(idx, 'time')}
+                      onPress={() => setActivePicker({ type: 'trip', index: idx, mode: 'time' })}
                     >
                       <Clock size={16} color={trip.tripTime ? THEME.primary : THEME.textMuted} style={{ marginRight: 6 }} />
                       <Text style={{ color: trip.tripTime ? THEME.text : THEME.textMuted, fontWeight: trip.tripTime ? '700' : '400', fontSize: 13, flex: 1 }}>
@@ -513,81 +381,6 @@ export default function AddTripScreen() {
                     </TouchableOpacity>
                   </View>
                 </View>
-
-                {/* Inline Date Picker Card for Trip Card */}
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'date' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary, marginTop: 8 }]}>
-                    <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>السنة</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        {YEARS.map(y => (
-                          <TouchableOpacity key={y} onPress={() => setPYear(y)} style={[styles.pickerChipItem, { backgroundColor: pYear === y ? THEME.primary : THEME.surface, borderColor: pYear === y ? THEME.primary : THEME.border }]}>
-                            <Text style={{ color: pYear === y ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{y}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-
-                    <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الشهر</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        {MONTHS.map(m => (
-                          <TouchableOpacity key={m.v} onPress={() => { setPMonth(m.v); if (pDay > new Date(pYear, m.v, 0).getDate()) setPDay(1); }} style={[styles.pickerChipItem, { backgroundColor: pMonth === m.v ? THEME.primary : THEME.surface, borderColor: pMonth === m.v ? THEME.primary : THEME.border }]}>
-                            <Text style={{ color: pMonth === m.v ? '#fff' : THEME.text, fontWeight: '700', fontSize: 11 }}>{m.l}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-
-                    <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>اليوم</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        {DAYS.map(d => (
-                          <TouchableOpacity key={d} onPress={() => setPDay(d)} style={[styles.pickerChipItem, { minWidth: 34, alignItems: 'center', backgroundColor: pDay === d ? THEME.primary : THEME.surface, borderColor: pDay === d ? THEME.primary : THEME.border }]}>
-                            <Text style={{ color: pDay === d ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{d}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-
-                    <TouchableOpacity style={[styles.applyMasterBtn, { backgroundColor: THEME.primary, marginTop: 4 }]} onPress={() => applySelectedDateFor('trip', idx)}>
-                      <Check size={16} color="#fff" />
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>تأكيد تاريخ الرحلة</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                {/* Inline Time Picker Card for Trip Card */}
-                {activeSelectField?.tripIndex === idx && activeSelectField?.field === 'time' && (
-                  <View style={[styles.inlinePickerCard, { backgroundColor: THEME.background, borderColor: THEME.primary, marginTop: 8 }]}>
-                    <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الساعة</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        {HOURS.map(h => (
-                          <TouchableOpacity key={h} onPress={() => setPHour(h)} style={[styles.pickerChipItem, { minWidth: 40, alignItems: 'center', backgroundColor: pHour === h ? THEME.primary : THEME.surface, borderColor: pHour === h ? THEME.primary : THEME.border }]}>
-                            <Text style={{ color: pHour === h ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>{h}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-
-                    <Text style={[styles.fieldLabel, { color: THEME.text, marginBottom: 4 }]}>الدقيقة</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        {MINUTES.map(m => (
-                          <TouchableOpacity key={m} onPress={() => setPMinute(m)} style={[styles.pickerChipItem, { minWidth: 44, alignItems: 'center', backgroundColor: pMinute === m ? THEME.primary : THEME.surface, borderColor: pMinute === m ? THEME.primary : THEME.border }]}>
-                            <Text style={{ color: pMinute === m ? '#fff' : THEME.text, fontWeight: '700', fontSize: 12 }}>:{m}</Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-
-                    <TouchableOpacity style={[styles.applyMasterBtn, { backgroundColor: THEME.primary, marginTop: 4 }]} onPress={() => applySelectedTimeFor('trip', idx)}>
-                      <Check size={16} color="#fff" />
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>تأكيد وقت الرحلة</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
 
                 {/* 6. Photographers (Multi-Select with Search & Leader Tagging) */}
                 <SmartSelect
@@ -657,6 +450,49 @@ export default function AddTripScreen() {
               </View>
             )}
           </TouchableOpacity>
+
+          {/* Native DateTimePicker Handler */}
+          {activePicker && (
+            <DateTimePicker
+              value={(() => {
+                if (activePicker.type === 'master') {
+                  if (activePicker.mode === 'date') {
+                    return defaultDate ? parseTripDateTime(defaultDate).dateObj : new Date();
+                  }
+                  return defaultTime ? parseTripDateTime(`${defaultDate || formatLocalDate(new Date())}T${defaultTime}`).dateObj : new Date();
+                } else if (activePicker.type === 'trip' && typeof activePicker.index === 'number') {
+                  const t = trips[activePicker.index];
+                  if (activePicker.mode === 'date') {
+                    return t?.tripDate ? parseTripDateTime(t.tripDate).dateObj : new Date();
+                  }
+                  return t?.tripTime ? parseTripDateTime(`${t?.tripDate || formatLocalDate(new Date())}T${t.tripTime}`).dateObj : new Date();
+                }
+                return new Date();
+              })()}
+              mode={activePicker.mode}
+              is24Hour={true}
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              onChange={(event, selectedDate) => {
+                const pickerState = activePicker;
+                setActivePicker(null);
+                if (event.type !== 'dismissed' && selectedDate) {
+                  if (pickerState.type === 'master') {
+                    if (pickerState.mode === 'date') {
+                      setDefaultDate(formatLocalDate(selectedDate));
+                    } else {
+                      setDefaultTime(formatLocalTime(selectedDate));
+                    }
+                  } else if (pickerState.type === 'trip' && typeof pickerState.index === 'number') {
+                    if (pickerState.mode === 'date') {
+                      handleUpdateTrip(pickerState.index, 'tripDate', formatLocalDate(selectedDate));
+                    } else {
+                      handleUpdateTrip(pickerState.index, 'tripTime', formatLocalTime(selectedDate));
+                    }
+                  }
+                }
+              }}
+            />
+          )}
         </ScrollView>
       )}
     </SafeAreaView>
