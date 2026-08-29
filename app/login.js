@@ -4,6 +4,7 @@ import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
 import { rf, rs } from '../src/theme/responsive';
 import { StatusBar } from 'expo-status-bar';
+import { Eye, EyeOff } from 'lucide-react-native';
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -88,7 +89,11 @@ export default function LoginScreen() {
                 style={styles.eyeBtn}
                 activeOpacity={0.7}
               >
-                <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁️'}</Text>
+                {showPassword ? (
+                  <EyeOff size={20} color="rgba(255, 255, 255, 0.75)" />
+                ) : (
+                  <Eye size={20} color="rgba(255, 255, 255, 0.75)" />
+                )}
               </TouchableOpacity>
               <TextInput
                 style={styles.input}

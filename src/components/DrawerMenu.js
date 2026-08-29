@@ -241,7 +241,12 @@ export default function DrawerMenu() {
                   <Text style={{ fontSize: typography.xs, fontWeight: '600', color: THEME.primary, textAlign: 'right', marginTop: 2 }}>{displayRole}</Text>
                 </View>
 
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.drawerContent} showsVerticalScrollIndicator={false}>
+                <ScrollView 
+                  style={{ flex: 1 }} 
+                  contentContainerStyle={styles.drawerContent} 
+                  showsVerticalScrollIndicator={false}
+                  bounces={true}
+                >
                   {/* Theme Switcher */}
                   <TouchableOpacity onPress={toggleTheme} style={[styles.menuItem, { borderBottomColor: THEME.border, borderBottomWidth: 1 }]}>
                     <View style={styles.menuItemLeft}>
@@ -307,56 +312,58 @@ export default function DrawerMenu() {
 
                   {/* Kiosk Mode Activation */}
                   {user && (
-                    <KioskModeButton THEME={THEME} />
-                  )}
-                </ScrollView>
-
-                {/* Version and Update Info */}
-                <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center', marginBottom: 8 }}>
-                  <Text style={{ fontSize: 11, color: THEME.textMuted, fontWeight: '700' }}>
-                    Version 3.0.8
-                  </Text>
-                  {Updates.updateId ? (
-                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                      Update ID: {Updates.updateId.substring(0, 8)}
-                    </Text>
-                  ) : (
-                    <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2 }}>
-                      Production OTA Active
-                    </Text>
+                    <View style={{ marginTop: spacing.sm }}>
+                      <KioskModeButton THEME={THEME} />
+                    </View>
                   )}
 
-                  {/* Manual Check for Updates Button */}
-                  <TouchableOpacity
-                    onPress={() => {
-                      setIsOpen(false);
-                      DeviceEventEmitter.emit('check-ota-update');
-                    }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                      backgroundColor: THEME.primary + '18',
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      borderRadius: 12,
-                      marginTop: 8,
-                      borderWidth: 1,
-                      borderColor: THEME.primary + '33'
-                    }}
-                  >
-                    <RefreshCw size={12} color={THEME.primary} />
-                    <Text style={{ fontSize: 11, color: THEME.primary, fontWeight: '800' }}>
-                      التحقق من التحديثات
+                  {/* Version and Update Info */}
+                  <View style={{ paddingVertical: spacing.md, marginTop: spacing.md, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center' }}>
+                    <Text style={{ fontSize: 11, color: THEME.textMuted, fontWeight: '700' }}>
+                      Version 3.0.8
                     </Text>
+                    {Updates.updateId ? (
+                      <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
+                        Update ID: {Updates.updateId.substring(0, 8)}
+                      </Text>
+                    ) : (
+                      <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2 }}>
+                        Production OTA Active
+                      </Text>
+                    )}
+
+                    {/* Manual Check for Updates Button */}
+                    <TouchableOpacity
+                      onPress={() => {
+                        setIsOpen(false);
+                        DeviceEventEmitter.emit('check-ota-update');
+                      }}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: THEME.primary + '18',
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderRadius: 12,
+                        marginTop: 8,
+                        borderWidth: 1,
+                        borderColor: THEME.primary + '33'
+                      }}
+                    >
+                      <RefreshCw size={12} color={THEME.primary} />
+                      <Text style={{ fontSize: 11, color: THEME.primary, fontWeight: '800' }}>
+                        التحقق من التحديثات
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Logout Button */}
+                  <TouchableOpacity onPress={handleLogout} style={[styles.logoutBtn, { backgroundColor: THEME.danger, marginTop: spacing.sm, marginBottom: spacing.xl }]}>
+                    <LogOut color="#fff" size={20} />
+                    <Text style={styles.logoutText}>تسجيل الخروج</Text>
                   </TouchableOpacity>
-                </View>
-
-                {/* Logout Button */}
-                <TouchableOpacity onPress={handleLogout} style={[styles.logoutBtn, { backgroundColor: THEME.danger }]}>
-                  <LogOut color="#fff" size={20} />
-                  <Text style={styles.logoutText}>تسجيل الخروج</Text>
-                </TouchableOpacity>
+                </ScrollView>
               </View>
             </TouchableWithoutFeedback>
           </View>
@@ -404,7 +411,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
   },
   drawerTitle: {
     fontSize: typography.xl,
@@ -414,7 +421,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   drawerContent: {
-    flex: 1,
+    paddingBottom: spacing.xxl,
   },
   navSection: {
     marginTop: spacing.md,
@@ -443,7 +450,6 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: spacing.md,
     borderRadius: radius.md,
-    marginBottom: spacing.xl,
   },
   logoutText: {
     color: '#fff',
