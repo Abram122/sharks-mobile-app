@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, Modal, ActivityIndicator, RefreshControl, Alert, Share, ScrollView
+  TextInput, Modal, ActivityIndicator, RefreshControl, Alert, Share, ScrollView, Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import { tripService } from '../../src/services/services';
 import { Ship, Trash2, Edit3, Search, X, AlertCircle, Copy, Image as ImageIcon, FileSpreadsheet, Anchor, Gauge, Calendar, Clock, Check, Camera, Briefcase, MapPin, Crown } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import { boatService, submarineService, speedService, marinaService, supplierService, photographerService } from '../../src/services/services';
+import SmartSelect from '../../src/components/SmartSelect';
 
 import ViewShot from 'react-native-view-shot';
 import * as FileSystem from 'expo-file-system';
