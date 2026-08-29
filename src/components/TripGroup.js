@@ -60,12 +60,12 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {totalPhotoBooks > 0 && (
                   <View style={styles.badgeItem}>
-                    <Text style={styles.badgeText}>📖 {totalPhotoBooks}</Text>
+                    <Text style={styles.badgeText}>Book: {totalPhotoBooks}</Text>
                   </View>
                 )}
                 {totalUSBs > 0 && (
                   <View style={styles.badgeItem}>
-                    <Text style={styles.badgeText}>💾 {totalUSBs}</Text>
+                    <Text style={styles.badgeText}>USB: {totalUSBs}</Text>
                   </View>
                 )}
                 <Text style={styles.ticketCount}>{safeTickets.length} تذكرة</Text>
