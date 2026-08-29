@@ -369,14 +369,15 @@ export default function ManageTripsScreen() {
         </View>
 
         {showFilterDatePicker && (
-          <DateTimePicker
-            value={searchDate ? parseTripDateTime(searchDate).dateObj : new Date()}
+          <CustomDateTimePickerModal
+            visible={showFilterDatePicker}
             mode="date"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={(event, selectedDate) => {
+            value={searchDate}
+            onCancel={() => setShowFilterDatePicker(false)}
+            onConfirm={(selectedDate) => {
               setShowFilterDatePicker(false);
-              if (event.type !== 'dismissed' && selectedDate) {
-                setSearchDate(formatLocalDate(selectedDate));
+              if (selectedDate) {
+                setSearchDate(selectedDate);
                 setPage(1);
               }
             }}
