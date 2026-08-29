@@ -268,18 +268,53 @@ const formatTime = (timeString) => {
 
 const getItemsString = (ticket) => {
   const items = [];
-  if (ticket.numberOfPhotos > 0) items.push('Photo');
-  if (ticket.deliveryMethods?.photoOnly?.enabled) items.push('Ph.Only');
-  if (ticket.deliveryMethods?.usb?.enabled) items.push('USB');
-  if (ticket.deliveryMethods?.cd?.enabled) items.push('CD');
-  if (ticket.deliveryMethods?.link?.enabled) items.push('Link');
-  if (ticket.photoBook || ticket.deliveryMethods?.photoBook?.enabled) items.push('Book');
-  if (ticket.deliveryMethods?.bigFrame?.enabled) items.push('L.Frame');
-  if (ticket.deliveryMethods?.smallFrame?.enabled) items.push('S.Frame');
-  if (ticket.deliveryMethods?.mug?.enabled) items.push('Mug');
-  if (ticket.deliveryMethods?.print?.enabled) items.push('Print');
-  if (ticket.deliveryMethods?.edit?.enabled) items.push('Edit');
-  if (ticket.hasVideo || ticket.deliveryMethods?.video?.enabled) items.push('Video');
+  // Photos: No quantities
+  if (ticket.numberOfPhotos > 0 || ticket.deliveryMethods?.photoOnly?.enabled || ticket.deliveryMethods?.photo?.enabled) {
+    items.push('Photo');
+  }
+  // Video: No quantities
+  if (ticket.hasVideo || ticket.deliveryMethods?.video?.enabled) {
+    items.push('Video');
+  }
+  // Link: No quantities
+  if (ticket.deliveryMethods?.link?.enabled) {
+    items.push('Link');
+  }
+
+  // Physical deliverable items with quantities
+  if (ticket.deliveryMethods?.usb?.enabled) {
+    const qty = Number(ticket.deliveryMethods.usb.quantity) || 1;
+    items.push(`USB (${qty})`);
+  }
+  if (ticket.deliveryMethods?.cd?.enabled) {
+    const qty = Number(ticket.deliveryMethods.cd.quantity) || 1;
+    items.push(`CD (${qty})`);
+  }
+  if (ticket.photoBook || ticket.deliveryMethods?.photoBook?.enabled) {
+    const qty = Number(ticket.deliveryMethods?.photoBook?.quantity) || 1;
+    items.push(`Book (${qty})`);
+  }
+  if (ticket.deliveryMethods?.edit?.enabled) {
+    const qty = Number(ticket.deliveryMethods.edit.quantity) || 1;
+    items.push(`Edit (${qty})`);
+  }
+  if (ticket.bigFrame || ticket.deliveryMethods?.bigFrame?.enabled) {
+    const qty = Number(ticket.deliveryMethods?.bigFrame?.quantity) || 1;
+    items.push(`L.Frame (${qty})`);
+  }
+  if (ticket.smallFrame || ticket.deliveryMethods?.smallFrame?.enabled) {
+    const qty = Number(ticket.deliveryMethods?.smallFrame?.quantity) || 1;
+    items.push(`S.Frame (${qty})`);
+  }
+  if (ticket.deliveryMethods?.mug?.enabled) {
+    const qty = Number(ticket.deliveryMethods.mug.quantity) || 1;
+    items.push(`Mug (${qty})`);
+  }
+  if (ticket.deliveryMethods?.print?.enabled) {
+    const qty = Number(ticket.deliveryMethods.print.quantity) || 1;
+    items.push(`Print (${qty})`);
+  }
+
   return items.join(', ');
 };
 
