@@ -29,11 +29,9 @@ const EMPTY_TRIP = {
 };
 
 export default function AddTripScreen() {
-  const { user } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const { THEME } = useTheme();
   const router = useRouter();
-
-  const isSuperAdmin = (user?.role || user?.admin?.role) === 'super-admin' || (user?.role || user?.admin?.role) === 'superadmin';
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);

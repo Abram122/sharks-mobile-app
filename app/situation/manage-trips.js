@@ -20,11 +20,9 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
 
 export default function ManageTripsScreen() {
-  const { user } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const { THEME } = useTheme();
   const router = useRouter();
-
-  const isSuperAdmin = (user?.role || user?.admin?.role) === 'super-admin' || (user?.role || user?.admin?.role) === 'superadmin';
 
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
