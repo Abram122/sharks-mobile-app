@@ -152,7 +152,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SCAN FOR GALLERY", validity: "Valid for 30 days",
     enjoy: "*** ENJOY YOUR MEMORIES! ***", supportProblems: "For problems or inquiries:",
-    supportQrLabel: "SCAN FOR SUPPORT LINK", orWhatsApp: "Or via WhatsApp:",
+    supportQrLabel: "SCAN FOR SUPPORT LINK", orWhatsApp: "Or via WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Phone", delivTime: "Delivery Time",
     delivLoc: "Delivery Location", today: "Today", tomorrow: "Tomorrow",
     emailPrinted: "Email Printed", yes: "Yes", no: "No"
@@ -162,7 +162,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SCANNEN FUR GALERIE", validity: "Gultig fur 30 Tage",
     enjoy: "*** GENIESSEN SIE IHRE ERINNERUNGEN! ***", supportProblems: "Bei Problemen oder Fragen:",
-    supportQrLabel: "SUPPORT-LINK SCANNEN", orWhatsApp: "Oder per WhatsApp:",
+    supportQrLabel: "SUPPORT-LINK SCANNEN", orWhatsApp: "Oder per WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Telefon", delivTime: "Lieferzeit",
     delivLoc: "Lieferort", today: "Heute", tomorrow: "Morgen",
     emailPrinted: "E-Mail gedruckt", yes: "Ja", no: "Nein"
@@ -172,7 +172,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SKANIRUYTE DLYA GALEREI", validity: "Deystvitelno 30 dney",
     enjoy: "*** PRIYATNYH VOSPOMINANIY! ***", supportProblems: "Pri problemah ili voprosah:",
-    supportQrLabel: "SKANIRUYTE DLYA PODDERZHKI", orWhatsApp: "Ili cherez WhatsApp:",
+    supportQrLabel: "SKANIRUYTE DLYA PODDERZHKI", orWhatsApp: "Ili cherez WhatsApp i Viber:",
     noQr: "No QR Code", custPhone: "Telefon", delivTime: "Vremya dostavki",
     delivLoc: "Mesto dostavki", today: "Segodnya", tomorrow: "Zavtra",
     emailPrinted: "Email naпечатан", yes: "Da", no: "Net"
@@ -182,7 +182,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paye", remaining: "Remaining",
     note: "Note", scan: "SCANNER POUR LA GALERIE", validity: "Valable 30 jours",
     enjoy: "*** PROFITEZ DE VOS SOUVENIRS! ***", supportProblems: "En cas de probleme ou question:",
-    supportQrLabel: "SCANNER LE LIEN SUPPORT", orWhatsApp: "Ou via WhatsApp:",
+    supportQrLabel: "SCANNER LE LIEN SUPPORT", orWhatsApp: "Ou via WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Telephone", delivTime: "Heure de livraison",
     delivLoc: "Lieu de livraison", today: "Aujourd'hui", tomorrow: "Demain",
     emailPrinted: "E-mail imprime", yes: "Oui", no: "Non"
@@ -192,7 +192,7 @@ const translations = {
     guest: "Ospite", hotel: "Hotel", room: "Numero Camera", items: "Articoli", total: "Totale", paid: "Pagato", remaining: "Rimanente",
     note: "Nota", scan: "SCANSIONA PER LA GALLERIA", validity: "Valido per 30 giorni",
     enjoy: "*** GODITI I TUOI RICORDI! ***", supportProblems: "Per problemi o richieste:",
-    supportQrLabel: "SCANSIONA LINK DI SUPPORTO", orWhatsApp: "Oppure via WhatsApp:",
+    supportQrLabel: "SCANSIONA LINK DI SUPPORTO", orWhatsApp: "Oppure via WhatsApp & Viber:",
     noQr: "Nessun codice QR", custPhone: "Telefono", delivTime: "Orario consegna",
     delivLoc: "Luogo consegna", today: "Oggi", tomorrow: "Domani",
     emailPrinted: "Email stampata", yes: "Si", no: "No"
@@ -202,7 +202,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SKENUJTE PRO GALERII", validity: "Platnost 30 dni",
     enjoy: "*** UZIJTE SI SVE VZPOMINKY! ***", supportProblems: "V pripade problemu ci dotazu:",
-    supportQrLabel: "SKENUJTE ODKAZ PODPORY", orWhatsApp: "Nebo pres WhatsApp:",
+    supportQrLabel: "SKENUJTE ODKAZ PODPORY", orWhatsApp: "Nebo pres WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Telefon", delivTime: "Cas doruceni",
     delivLoc: "Misto doruceni", today: "Dnes", tomorrow: "Zitra",
     emailPrinted: "E-mail vytisten", yes: "Ano", no: "Ne"
@@ -212,7 +212,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SKANUJ DLA GALERII", validity: "Wazne przez 30 dni",
     enjoy: "*** CIESZ SIE WSPOMNIENIAMI! ***", supportProblems: "W razie problemow lub pytan:",
-    supportQrLabel: "SKANUJ LINK WSPARCIA", orWhatsApp: "Lub przez WhatsApp:",
+    supportQrLabel: "SKANUJ LINK WSPARCIA", orWhatsApp: "Lub przez WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Telefon", delivTime: "Czas dostawy",
     delivLoc: "Miejsce dostawy", today: "Dzisiaj", tomorrow: "Jutro",
     emailPrinted: "E-mail wydrukowany", yes: "Tak", no: "Nie"
@@ -222,7 +222,7 @@ const translations = {
     guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
     note: "Note", scan: "SCANEAZA PENTRU GALERIE", validity: "VALABIL 30 DE ZILE",
     enjoy: "*** BUCURATI-VA DE AMINTIRI! ***", supportProblems: "Pentru probleme sau intrebari:",
-    supportQrLabel: "SCANEAZA LINKUL DE SUPORT", orWhatsApp: "Sau prin WhatsApp:",
+    supportQrLabel: "SCANEAZA LINKUL DE SUPORT", orWhatsApp: "Sau prin WhatsApp & Viber:",
     noQr: "No QR Code", custPhone: "Telefon", delivTime: "Delivery Time",
     delivLoc: "Delivery Location", today: "Today", tomorrow: "Tomorrow",
     emailPrinted: "E-mail tiparit", yes: "Da", no: "Nu"
@@ -232,7 +232,7 @@ const translations = {
     guest: "العميل", hotel: "الفندق", room: "رقم الغرفة", items: "الأصناف", total: "الإجمالي", paid: "المدفوع", remaining: "المتبقي",
     note: "ملاحظة", scan: "امسح للكود", validity: "صالح لمدة 30 يوم",
     enjoy: "*** استمتعوا بذكرياتكم! ***", supportProblems: "في حال وجود أي مشكلة أو استفسار:",
-    supportQrLabel: "امسح لرابط الدعم والمساعدة", orWhatsApp: "أو تواصل عبر واتساب:",
+    supportQrLabel: "امسح لرابط الدعم والمساعدة", orWhatsApp: "أو عبر واتساب وفايبر:",
     noQr: "لا يوجد كود", custPhone: "الهاتف", delivTime: "وقت التسليم",
     delivLoc: "موقع التسليم", today: "اليوم", tomorrow: "غداً",
     emailPrinted: "طباعة البريد", yes: "نعم", no: "لا"
@@ -386,15 +386,19 @@ const createNativePrinter = () => {
     const timeStr = formatTime(rawTripTime);
     append(cmd.textLR(dateStr, timeStr));
 
-    const photographerNames = ticket.photographers
-      ?.map(p => {
-        if (!p || typeof p !== 'object') return null; // skip raw ID strings
-        return p.nickName
-          || p.fullName
-          || (p.name ? (typeof p.name === 'object' ? p.name.ar || p.name.en : p.name) : null);
-      })
-      .filter(Boolean)
-      .join(', ') || '-';
+    // Leader only as requested
+    const leaderObj = ticket.tripLeader || ticket.trip?.leaderId || (Array.isArray(ticket.photographers) && ticket.photographers[0]);
+    let leaderName = '-';
+    if (leaderObj && typeof leaderObj === 'object') {
+      leaderName = leaderObj.nickName
+        || leaderObj.fullName
+        || (leaderObj.firstName && leaderObj.lastName ? `${leaderObj.firstName} ${leaderObj.lastName}` : leaderObj.firstName)
+        || (leaderObj.name ? (typeof leaderObj.name === 'object' ? leaderObj.name.ar || leaderObj.name.en : leaderObj.name) : null)
+        || leaderObj.username
+        || '-';
+    } else if (typeof leaderObj === 'string' && !leaderObj.match(/^[0-9a-fA-F]{24}$/)) {
+      leaderName = leaderObj;
+    }
 
     // Extract boat name: prefer ticket.boat.name, then ticket.trip.boatId / submarineId / speedId
     const boatName = ticket.boat?.name
@@ -405,7 +409,7 @@ const createNativePrinter = () => {
       || ticket.boatName
       || '-';
 
-    append(cmd.textLR(boatName, photographerNames));
+    append(cmd.textLR(boatName, leaderName));
 
 
     append(cmd.text('--------------------------------'));
@@ -486,7 +490,7 @@ const createNativePrinter = () => {
     append(cmd.qrcode(supportUrl, 5)); // 30% smaller
     append(cmd.feed(1));
     append(cmd.text(t.orWhatsApp));
-    append(cmd.text('WhatsApp: +20 12 833 66 260'));
+    append(cmd.text('WhatsApp & Viber: +20 12 833 66 260'));
 
     // ── FOOTER: Enjoy ──
     append(cmd.text('--------------------------------'));
