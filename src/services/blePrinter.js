@@ -386,19 +386,41 @@ const createNativePrinter = () => {
     const timeStr = formatTime(rawTripTime);
     append(cmd.textLR(dateStr, timeStr));
 
-    // Leader only as requested
-    const leaderObj = ticket.tripLeader || ticket.trip?.leaderId || (Array.isArray(ticket.photographers) && ticket.photographers[0]);
-    let leaderName = '-';
-    if (leaderObj && typeof leaderObj === 'object') {
-      leaderName = leaderObj.nickName
-        || leaderObj.fullName
-        || (leaderObj.firstName && leaderObj.lastName ? `${leaderObj.firstName} ${leaderObj.lastName}` : leaderObj.firstName)
-        || (leaderObj.name ? (typeof leaderObj.name === 'object' ? leaderObj.name.ar || leaderObj.name.en : leaderObj.name) : null)
-        || leaderObj.username
-        || '-';
-    } else if (typeof leaderObj === 'string' && !leaderObj.match(/^[0-9a-fA-F]{24}$/)) {
-      leaderName = leaderObj;
+    // Leader only (prefer tripLeader, trip.leaderId, or first populated photographer)
+    const extractPName = (p) => {
+      if (!p) return null;
+      if (typeof p === 'string') {
+        return p.match(/^[0-9a-fA-F]{24}$/) ? null : p;
+      }
+      return p.nickName
+        || p.fullName
+        || (p.firstName && p.lastName ? `${p.firstName} ${p.lastName}` : p.firstName)
+        || (p.name ? (typeof p.name === 'object' ? p.name.ar || p.name.en : p.name) : null)
+        || p.username
+        || null;
+    };
+
+    let leaderName = extractPName(ticket.tripLeader) || extractPName(ticket.trip?.leaderId);
+
+    if (!leaderName && Array.isArray(ticket.trip?.photographers)) {
+      for (const p of ticket.trip.photographers) {
+        const n = extractPName(p);
+        if (n) { leaderName = n; break; }
+      }
     }
+
+    if (!leaderName && Array.isArray(ticket.photographers)) {
+      for (const p of ticket.photographers) {
+        const n = extractPName(p);
+        if (n) { leaderName = n; break; }
+      }
+    }
+
+    if (!leaderName && ticket.photographer) {
+      leaderName = extractPName(ticket.photographer);
+    }
+
+    leaderName = leaderName || '-';
 
     // Extract boat name: prefer ticket.boat.name, then ticket.trip.boatId / submarineId / speedId
     const boatName = ticket.boat?.name
@@ -452,6 +474,7 @@ const createNativePrinter = () => {
     append(cmd.text('--------------------------------'));
     append(cmd.textLR(`${t.total}:`, `${Number(ticket.price || 0)} ${ticket.currency || ''}`));
     append(cmd.textLR(`${t.paid}:`, `${Number(ticket.paid || 0)} ${ticket.currency || ''}`));
+
     if (ticket.rest > 0) {
       append(cmd.textLR(`${t.remaining}:`, `${Number(ticket.rest)} ${ticket.currency || ''}`));
     }
@@ -490,7 +513,7 @@ const createNativePrinter = () => {
     append(cmd.qrcode(supportUrl, 5)); // 30% smaller
     append(cmd.feed(1));
     append(cmd.text(t.orWhatsApp));
-    append(cmd.text('WhatsApp & Viber: +20 12 833 66 260'));
+    append(cmd.text('+20 12 833 66 260'));
 
     // ── FOOTER: Enjoy ──
     append(cmd.text('--------------------------------'));
