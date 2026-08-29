@@ -255,6 +255,7 @@ export default function EditTicketScreen() {
         if ((t.guidePercentage && t.guidePercentage > 0) || t.tourGuide) setIncludeGuide(true);
         if (t.tour) setIncludeTour(true);
 
+        const isPhotoEnabled = !!(t.deliveryMethods?.photoOnly?.enabled || t.deliveryMethods?.photo?.enabled || t.numberOfPhotos > 0);
         const mergedDeliveryMethods = {
           link: { enabled: !!t.deliveryMethods?.link?.enabled, quantity: t.deliveryMethods?.link?.quantity || 1 },
           usb: { enabled: !!t.deliveryMethods?.usb?.enabled, quantity: t.deliveryMethods?.usb?.quantity || 1 },
@@ -262,11 +263,12 @@ export default function EditTicketScreen() {
           smallFrame: { enabled: !!t.deliveryMethods?.smallFrame?.enabled, quantity: t.deliveryMethods?.smallFrame?.quantity || 1 },
           bigFrame: { enabled: !!t.deliveryMethods?.bigFrame?.enabled, quantity: t.deliveryMethods?.bigFrame?.quantity || 1 },
           photoBook: { enabled: !!t.deliveryMethods?.photoBook?.enabled, quantity: t.deliveryMethods?.photoBook?.quantity || 1 },
-          photoOnly: { enabled: !!t.deliveryMethods?.photoOnly?.enabled, quantity: t.deliveryMethods?.photoOnly?.quantity || 1 },
+          photoOnly: { enabled: isPhotoEnabled, quantity: 0 },
+          photo: { enabled: isPhotoEnabled, quantity: 0 },
           print: { enabled: !!t.deliveryMethods?.print?.enabled, quantity: t.deliveryMethods?.print?.quantity || 1 },
           mug: { enabled: !!t.deliveryMethods?.mug?.enabled, quantity: t.deliveryMethods?.mug?.quantity || 1 },
           edit: { enabled: !!t.deliveryMethods?.edit?.enabled, quantity: t.deliveryMethods?.edit?.quantity || 1 },
-          video: { enabled: !!t.hasVideo },
+          video: { enabled: !!(t.hasVideo || t.deliveryMethods?.video?.enabled) },
         };
 
         const resolvedTripId = t.trip?._id || t.trip || '';
@@ -345,6 +347,7 @@ export default function EditTicketScreen() {
     }
 
     // Format delivery methods with quantities for Zod validation compatibility
+    const isPhotoEnabled = !!(form.deliveryMethods?.photo?.enabled || form.deliveryMethods?.photoOnly?.enabled);
     const formattedDeliveryMethods = {
       cd: { enabled: !!form.deliveryMethods?.cd?.enabled, quantity: form.deliveryMethods?.cd?.quantity || 0 },
       usb: { enabled: !!form.deliveryMethods?.usb?.enabled, quantity: form.deliveryMethods?.usb?.quantity || 0 },
@@ -355,8 +358,7 @@ export default function EditTicketScreen() {
       photoBook: { enabled: !!form.deliveryMethods?.photoBook?.enabled, quantity: form.deliveryMethods?.photoBook?.quantity || 0 },
       mug: { enabled: !!form.deliveryMethods?.mug?.enabled, quantity: form.deliveryMethods?.mug?.quantity || 0 },
       print: { enabled: !!form.deliveryMethods?.print?.enabled, quantity: form.deliveryMethods?.print?.quantity || 0 },
-      // Bug fix: form state stores this field as 'photoOnly' (mapped from server), not 'photo'
-      photoOnly: { enabled: !!form.deliveryMethods?.photoOnly?.enabled, quantity: form.deliveryMethods?.photoOnly?.quantity || 0 },
+      photoOnly: { enabled: isPhotoEnabled, quantity: 0 },
     };
 
     const hasVideo = !!form.deliveryMethods?.video?.enabled;
