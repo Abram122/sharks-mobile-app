@@ -18,7 +18,7 @@ import ViewShot from 'react-native-view-shot';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
-import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
+import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime, formatTripDateTimeDisplay, formatTime12h } from '../../src/utils/dateTimeUtils';
 
 export default function ManageTripsScreen() {
   const { user, isSuperAdmin } = useAuth();
@@ -169,21 +169,9 @@ export default function ManageTripsScreen() {
     }
   };
 
-  // Helper to format ISO date nicely into human readable Arabic time
+  // Helper to format ISO date nicely into human readable Arabic time with AM/PM (ص / م)
   const formatTripDateTime = (rawDate) => {
-    if (!rawDate) return 'غ/م';
-    try {
-      const parsed = parseTripDateTime(rawDate);
-      if (!parsed.dateStr) return rawDate;
-      const [y, m, d] = parsed.dateStr.split('-');
-      const datePart = `${d}/${m}/${y}`;
-      if (parsed.timeStr) {
-        return `${datePart} (${parsed.timeStr})`;
-      }
-      return datePart;
-    } catch {
-      return rawDate;
-    }
+    return formatTripDateTimeDisplay(rawDate, true);
   };
 
   // Filter logic
@@ -748,7 +736,7 @@ export default function ManageTripsScreen() {
                   >
                     <Clock size={18} color={editTime ? THEME.primary : THEME.textMuted} />
                     <Text style={[styles.dateBtnText, { color: editTime ? THEME.text : THEME.textMuted, fontSize: 13, fontWeight: editTime ? '700' : '400' }]}>
-                      {editTime || 'اختر الوقت...'}
+                      {editTime ? formatTime12h(editTime, true) : 'اختر الوقت...'}
                     </Text>
                     {editTime ? (
                       <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); setEditTime(''); }}>

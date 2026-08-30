@@ -14,7 +14,7 @@ import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
 import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
 
-import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime } from '../../src/utils/dateTimeUtils';
+import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime, formatTime12h } from '../../src/utils/dateTimeUtils';
 
 const EMPTY_TRIP = {
   supplierId: '',
@@ -246,7 +246,7 @@ export default function AddTripScreen() {
               >
                 <Clock size={16} color={defaultTime ? THEME.primary : THEME.textMuted} />
                 <Text style={{ color: defaultTime ? THEME.text : THEME.textMuted, fontWeight: defaultTime ? '700' : '400', fontSize: 13, flex: 1 }}>
-                  {defaultTime || 'اختر الوقت...'}
+                  {defaultTime ? formatTime12h(defaultTime, true) : 'اختر الوقت...'}
                 </Text>
                 {defaultTime ? (
                   <TouchableOpacity onPress={() => setDefaultTime('')}><X size={14} color={THEME.textMuted} /></TouchableOpacity>
@@ -371,7 +371,7 @@ export default function AddTripScreen() {
                     >
                       <Clock size={16} color={trip.tripTime ? THEME.primary : THEME.textMuted} style={{ marginRight: 6 }} />
                       <Text style={{ color: trip.tripTime ? THEME.text : THEME.textMuted, fontWeight: trip.tripTime ? '700' : '400', fontSize: 13, flex: 1 }}>
-                        {trip.tripTime || 'اختر الوقت...'}
+                        {trip.tripTime ? formatTime12h(trip.tripTime, true) : 'اختر الوقت...'}
                       </Text>
                       {trip.tripTime ? (
                         <TouchableOpacity onPress={() => handleUpdateTrip(idx, 'tripTime', '')}><X size={14} color={THEME.textMuted} /></TouchableOpacity>
