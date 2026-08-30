@@ -35,7 +35,7 @@ export function CompletionModal({ task, THEME, styles, onClose, onConfirm }) {
             {ti.rest > 0 && (
               <View style={styles.collectBlock}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <Text style={{ fontWeight: '700', color: '#EF4444', fontSize: 14 }}>المبلغ المراد تحصيله</Text>
+                  <Text style={{ fontWeight: '700', color: '#EF4444', fontSize: 14 }}>Rest / المبلغ المتبقي</Text>
                   <Text style={{ fontSize: 22, fontWeight: '900', color: '#EF4444' }}>{ti.rest} {ti.currency}</Text>
                 </View>
                 <Text style={styles.fieldLabel}>المبلغ المستلم نقداً</Text>

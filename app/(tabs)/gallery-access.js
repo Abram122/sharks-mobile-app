@@ -151,7 +151,7 @@ export default function GalleryAccessScreen() {
                     <View style={styles.collectContainer}>
                       <CreditCard size={14} color="#EF4444" />
                       <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '800' }}>
-                        المتبقي للتحصيل: {ticket.rest} {ticket.currency || 'USD'}
+                        Rest: {ticket.rest} {ticket.currency || 'USD'}
                       </Text>
                     </View>
                   ) : (

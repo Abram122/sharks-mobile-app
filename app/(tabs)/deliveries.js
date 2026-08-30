@@ -177,7 +177,7 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
         {ti.rest > 0 && (
           <View style={styles.collectAlert}>
             <AlertCircle size={14} color="#EF4444" />
-            <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '800', flex: 1 }}>⚠ تحصيل المبلغ</Text>
+            <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '800', flex: 1 }}>⚠ Rest / تحصيل الباقي</Text>
             <Text style={{ fontSize: 16, fontWeight: '900', color: '#EF4444' }}>{ti.rest?.toLocaleString()} {ti.currency}</Text>
           </View>
         )}
