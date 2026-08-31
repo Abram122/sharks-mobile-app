@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, FlatList } from 'react-native';
-import { Bell, X, CheckCheck, Clock } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, FlatList, DeviceEventEmitter } from 'react-native';
+import { Bell, X, CheckCheck, Clock, Trash2 } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 import { useTheme } from '../context/ThemeContext';
@@ -18,17 +18,19 @@ export const notificationHistoryService = {
   },
   addNotification: async (title, body, data = {}) => {
     try {
+      if (!title && !body) return;
       const history = await notificationHistoryService.getHistory();
       const newItem = {
         id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title,
-        body,
+        title: title || 'تنبيه جديد',
+        body: body || '',
         data,
         timestamp: new Date().toISOString(),
         read: false,
       };
       const updated = [newItem, ...history].slice(0, 50); // Keep latest 50
       await AsyncStorage.setItem(NOTIFS_STORAGE_KEY, JSON.stringify(updated));
+      DeviceEventEmitter.emit('sharks_notifications_changed');
       return updated;
     } catch (err) {
       console.warn('Failed to store notification history:', err);
@@ -39,9 +41,27 @@ export const notificationHistoryService = {
       const history = await notificationHistoryService.getHistory();
       const updated = history.map(item => ({ ...item, read: true }));
       await AsyncStorage.setItem(NOTIFS_STORAGE_KEY, JSON.stringify(updated));
+      DeviceEventEmitter.emit('sharks_notifications_changed');
       return updated;
     } catch {
       return [];
+    }
+  },
+  clearAll: async () => {
+    try {
+      await AsyncStorage.removeItem(NOTIFS_STORAGE_KEY);
+      DeviceEventEmitter.emit('sharks_notifications_changed');
+      return [];
+    } catch {
+      return [];
+    }
+  },
+  getUnreadCount: async () => {
+    try {
+      const history = await notificationHistoryService.getHistory();
+      return history.filter(item => !item.read).length;
+    } catch {
+      return 0;
     }
   },
 };
@@ -50,14 +70,29 @@ export default function NotificationCenterModal({ visible, onClose }) {
   const { THEME } = useTheme();
   const [notifications, setNotifications] = useState([]);
 
+  const loadNotifications = async () => {
+    const list = await notificationHistoryService.getHistory();
+    setNotifications(list);
+  };
+
   useEffect(() => {
     if (visible) {
-      notificationHistoryService.getHistory().then(setNotifications);
+      loadNotifications();
     }
   }, [visible]);
 
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('sharks_notifications_changed', loadNotifications);
+    return () => sub.remove();
+  }, []);
+
   const handleMarkRead = async () => {
     const updated = await notificationHistoryService.markAllRead();
+    setNotifications(updated);
+  };
+
+  const handleClearAll = async () => {
+    const updated = await notificationHistoryService.clearAll();
     setNotifications(updated);
   };
 
@@ -77,10 +112,15 @@ export default function NotificationCenterModal({ visible, onClose }) {
               </View>
             </View>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {notifications.some(n => !n.read) && (
-                <TouchableOpacity onPress={handleMarkRead} style={{ padding: 6 }}>
+                <TouchableOpacity onPress={handleMarkRead} style={{ padding: 6 }} accessibilityLabel="Mark all as read">
                   <CheckCheck size={20} color={THEME.primary} />
+                </TouchableOpacity>
+              )}
+              {notifications.length > 0 && (
+                <TouchableOpacity onPress={handleClearAll} style={{ padding: 6 }} accessibilityLabel="Clear all notifications">
+                  <Trash2 size={18} color={THEME.danger} />
                 </TouchableOpacity>
               )}
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>

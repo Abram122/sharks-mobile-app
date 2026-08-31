@@ -12,6 +12,7 @@ import * as Updates from 'expo-updates';
 import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
 import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 import { FontSizeProvider } from '../src/context/FontSizeContext';
+import { notificationHistoryService } from '../src/components/NotificationCenterModal';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -112,12 +113,26 @@ function RootLayoutInner() {
     });
 
     notifSub.current = notificationService.addListener((n) => {
-      console.log('[Notification received]', n.request.content.title);
+      const title = n.request.content.title;
+      const body = n.request.content.body;
+      const data = n.request.content.data || {};
+      console.log('[Notification received]', title);
+      // Automatically record to Notification Center history if not silent
+      if (!data.silent) {
+        notificationHistoryService.addNotification(title, body, data);
+      }
     });
 
     responseSub.current = notificationService.addResponseListener((response) => {
-      const data = response.notification.request.content.data;
+      const content = response.notification.request.content;
+      const data = content.data || {};
       const targetRoute = data?.url || data?.route;
+
+      // Ensure notification is recorded in history
+      if (!data.silent) {
+        notificationHistoryService.addNotification(content.title, content.body, data);
+      }
+
       if (targetRoute) {
         try {
           router.push(targetRoute);

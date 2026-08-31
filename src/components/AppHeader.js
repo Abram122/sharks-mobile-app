@@ -1,17 +1,29 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, Platform, StatusBar, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, Platform, StatusBar, TouchableOpacity, DeviceEventEmitter } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import DrawerMenu from './DrawerMenu';
-import NotificationCenterModal from './NotificationCenterModal';
+import NotificationCenterModal, { notificationHistoryService } from './NotificationCenterModal';
 import { Bell } from 'lucide-react-native';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 
 export default function AppHeader({ title = 'Sharks System', subtitle }) {
   const { THEME, themeName } = useTheme();
   const [notifVisible, setNotifVisible] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const insets = useSafeAreaInsets();
   const paddingTop = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 20);
+
+  const checkUnread = async () => {
+    const count = await notificationHistoryService.getUnreadCount();
+    setUnreadCount(count);
+  };
+
+  useEffect(() => {
+    checkUnread();
+    const sub = DeviceEventEmitter.addListener('sharks_notifications_changed', checkUnread);
+    return () => sub.remove();
+  }, []);
 
   return (
     <View style={[styles.headerContainer, { backgroundColor: THEME.surface, borderBottomColor: THEME.border, paddingTop }]}>
@@ -38,6 +50,13 @@ export default function AppHeader({ title = 'Sharks System', subtitle }) {
           style={[styles.bellBtn, { backgroundColor: THEME.primary + '1a' }]}
         >
           <Bell color={THEME.primary} size={20} />
+          {unreadCount > 0 && (
+            <View style={[styles.badgeDot, { backgroundColor: THEME.danger }]}>
+              <Text style={styles.badgeText}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
         <DrawerMenu />
       </View>
@@ -92,5 +111,25 @@ const styles = StyleSheet.create({
   bellBtn: {
     padding: 8,
     borderRadius: radius.md,
+    position: 'relative',
+  },
+  badgeDot: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: '#fff',
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '900',
+    textAlign: 'center',
   },
 });
