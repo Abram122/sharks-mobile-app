@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Modal, StyleSheet, FlatList, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Modal, StyleSheet, FlatList, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
 import { Search, X, Check, ChevronDown, CheckSquare, Square, Crown } from 'lucide-react-native';
 import { useTheme } from '../context/ThemeContext';
 import { radius, shadows } from '../theme/tokens';
@@ -86,6 +86,7 @@ export function SmartSelect({
 
   const handleSingleSelect = (optValue) => {
     onSelect?.(optValue);
+    setSearch('');
     setModalOpen(false);
   };
 
@@ -99,6 +100,8 @@ export function SmartSelect({
       updated = [...currentArray, optValue];
     }
     onSelect?.(updated);
+    // Automatically clear search so the user can immediately search for the next photographer
+    setSearch('');
   };
 
   const handleSelectAll = () => {
@@ -167,88 +170,92 @@ export function SmartSelect({
         animationType="fade"
         onRequestClose={() => setModalOpen(false)}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setModalOpen(false)}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardAvoid}
         >
-          <View
-            style={[styles.modalCard, { backgroundColor: THEME.surface, borderColor: THEME.border }]}
-            onStartShouldSetResponder={() => true}
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setModalOpen(false)}
           >
-            {/* Modal Header */}
-            <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
-              <TouchableOpacity onPress={() => setModalOpen(false)} style={styles.closeBtn}>
-                <X size={20} color={THEME.textMuted} />
-              </TouchableOpacity>
-              <Text style={[styles.modalTitle, { color: THEME.text }]}>{label || placeholder}</Text>
-            </View>
-
-            {/* Search Box */}
-            <View style={[styles.searchContainer, { backgroundColor: THEME.bg, borderColor: THEME.border }]}>
-              <Search size={16} color={THEME.textMuted} style={{ marginRight: 8 }} />
-              <TextInput
-                style={[styles.searchInput, { color: THEME.text }]}
-                placeholder={searchPlaceholder}
-                placeholderTextColor={THEME.textMuted}
-                value={search}
-                onChangeText={setSearch}
-                autoFocus={false}
-              />
-              {search ? (
-                <TouchableOpacity onPress={() => setSearch('')}>
-                  <X size={16} color={THEME.textMuted} />
+            <View
+              style={[styles.modalCard, { backgroundColor: THEME.surface, borderColor: THEME.border }]}
+              onStartShouldSetResponder={() => true}
+            >
+              {/* Modal Header */}
+              <View style={[styles.modalHeader, { borderBottomColor: THEME.border }]}>
+                <TouchableOpacity onPress={() => setModalOpen(false)} style={styles.closeBtn}>
+                  <X size={20} color={THEME.textMuted} />
                 </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {/* Multi-Select Toolbar Actions */}
-            {isMulti && (
-              <View style={[styles.multiToolbar, { borderBottomColor: THEME.border }]}>
-                <TouchableOpacity onPress={handleSelectAll} style={styles.toolbarBtn}>
-                  <Text style={[styles.toolbarBtnText, { color: THEME.primary }]}>تحديد الكل ({options.length})</Text>
-                </TouchableOpacity>
-                {selectedCount > 0 && (
-                  <TouchableOpacity onPress={handleClearAll} style={styles.toolbarBtn}>
-                    <Text style={[styles.toolbarBtnText, { color: THEME.danger }]}>إلغاء التحديد</Text>
-                  </TouchableOpacity>
-                )}
+                <Text style={[styles.modalTitle, { color: THEME.text }]}>{label || placeholder}</Text>
               </View>
-            )}
 
-            {/* Options List */}
-            <FlatList
-              data={filteredOptions}
-              keyExtractor={(item, idx) => String(item.value ?? idx)}
-              style={{ maxHeight: SCREEN_HEIGHT * 0.45 }}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
-                <View style={styles.emptyContainer}>
-                  <Text style={[styles.emptyText, { color: THEME.textMuted }]}>
-                    لا توجد نتائج مطابقة
-                  </Text>
+              {/* Search Box */}
+              <View style={[styles.searchContainer, { backgroundColor: THEME.bg, borderColor: THEME.border }]}>
+                <Search size={16} color={THEME.textMuted} style={{ marginRight: 8 }} />
+                <TextInput
+                  style={[styles.searchInput, { color: THEME.text }]}
+                  placeholder={searchPlaceholder}
+                  placeholderTextColor={THEME.textMuted}
+                  value={search}
+                  onChangeText={setSearch}
+                  autoFocus={false}
+                />
+                {search ? (
+                  <TouchableOpacity onPress={() => setSearch('')}>
+                    <X size={16} color={THEME.textMuted} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              {/* Multi-Select Toolbar Actions */}
+              {isMulti && (
+                <View style={[styles.multiToolbar, { borderBottomColor: THEME.border }]}>
+                  <TouchableOpacity onPress={handleSelectAll} style={styles.toolbarBtn}>
+                    <Text style={[styles.toolbarBtnText, { color: THEME.primary }]}>تحديد الكل ({options.length})</Text>
+                  </TouchableOpacity>
+                  {selectedCount > 0 && (
+                    <TouchableOpacity onPress={handleClearAll} style={styles.toolbarBtn}>
+                      <Text style={[styles.toolbarBtnText, { color: THEME.danger }]}>إلغاء التحديد</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
-              }
-              renderItem={({ item }) => {
-                const isSelected = selectedValues.has(String(item.value));
-                const isLeader = leaderId && String(leaderId) === String(item.value);
+              )}
 
-                return (
-                  <TouchableOpacity
-                    style={[
-                      styles.optionRow,
-                      { borderBottomColor: THEME.border },
-                      isSelected && { backgroundColor: THEME.primary + '10' }
-                    ]}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      if (isMulti) {
-                        handleMultiToggle(item.value);
-                      } else {
-                        handleSingleSelect(item.value);
-                      }
-                    }}
-                  >
+              {/* Options List */}
+              <FlatList
+                data={filteredOptions}
+                keyExtractor={(item, idx) => String(item.value ?? idx)}
+                style={{ maxHeight: SCREEN_HEIGHT * 0.38 }}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                  <View style={styles.emptyContainer}>
+                    <Text style={[styles.emptyText, { color: THEME.textMuted }]}>
+                      لا توجد نتائج مطابقة
+                    </Text>
+                  </View>
+                }
+                renderItem={({ item }) => {
+                  const isSelected = selectedValues.has(String(item.value));
+                  const isLeader = leaderId && String(leaderId) === String(item.value);
+
+                  return (
+                    <TouchableOpacity
+                      style={[
+                        styles.optionRow,
+                        { borderBottomColor: THEME.border },
+                        isSelected && { backgroundColor: THEME.primary + '10' }
+                      ]}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        if (isMulti) {
+                          handleMultiToggle(item.value);
+                        } else {
+                          handleSingleSelect(item.value);
+                        }
+                      }}
+                    >
                     {/* Left: Checkmark or checkbox */}
                     <View style={styles.optionCheckContainer}>
                       {isMulti ? (
@@ -391,12 +398,16 @@ const styles = StyleSheet.create({
   rightIcon: {
     marginRight: 4,
   },
+  keyboardAvoid: {
+    flex: 1,
+  },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'flex-start',
     alignItems: 'center',
     padding: 16,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
   },
   modalCard: {
     width: '100%',

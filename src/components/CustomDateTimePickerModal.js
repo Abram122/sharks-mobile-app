@@ -16,8 +16,6 @@ const AR_MONTHS = [
 const AR_DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
 const COMMON_TIMES = [
-  { label: '08:00 ص', value: '08:00' },
-  { label: '08:30 ص', value: '08:30' },
   { label: '09:00 ص', value: '09:00' },
   { label: '09:30 ص', value: '09:30' },
   { label: '10:00 ص', value: '10:00' },
