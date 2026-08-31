@@ -256,92 +256,93 @@ export function SmartSelect({
                         }
                       }}
                     >
-                    {/* Left: Checkmark or checkbox */}
-                    <View style={styles.optionCheckContainer}>
-                      {isMulti ? (
-                        isSelected ? (
-                          <CheckSquare size={18} color={THEME.primary} />
+                      {/* Left: Checkmark or checkbox */}
+                      <View style={styles.optionCheckContainer}>
+                        {isMulti ? (
+                          isSelected ? (
+                            <CheckSquare size={18} color={THEME.primary} />
+                          ) : (
+                            <Square size={18} color={THEME.border} />
+                          )
                         ) : (
-                          <Square size={18} color={THEME.border} />
-                        )
-                      ) : (
-                        isSelected && <Check size={18} color={THEME.primary} />
-                      )}
-                    </View>
-
-                    {/* Middle: Label and Subtitle */}
-                    <View style={styles.optionTextContainer}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text
-                          style={[
-                            styles.optionLabel,
-                            { color: isSelected ? THEME.primary : THEME.text },
-                            isSelected && { fontWeight: '800' }
-                          ]}
-                        >
-                          {item.label}
-                        </Text>
-                        {item.badge && (
-                          <View style={[styles.itemBadge, { backgroundColor: THEME.border }]}>
-                            <Text style={[styles.itemBadgeText, { color: THEME.textMuted }]}>{item.badge}</Text>
-                          </View>
+                          isSelected && <Check size={18} color={THEME.primary} />
                         )}
                       </View>
-                      {item.subtitle ? (
-                        <Text style={[styles.optionSubtitle, { color: THEME.textMuted }]}>
-                          {item.subtitle}
-                        </Text>
-                      ) : null}
-                    </View>
 
-                    {/* Right: Optional Leader Button for Photographers */}
-                    {onLeaderSelect && isSelected && (
-                      <TouchableOpacity
-                        style={[
-                          styles.leaderBtn,
-                          {
-                            backgroundColor: isLeader ? '#F59E0B' : THEME.surface,
-                            borderColor: isLeader ? '#F59E0B' : THEME.border
-                          }
-                        ]}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          onLeaderSelect(item.value);
-                        }}
-                      >
-                        <Crown size={12} color={isLeader ? '#fff' : '#F59E0B'} />
-                        <Text style={[styles.leaderBtnText, { color: isLeader ? '#fff' : THEME.text }]}>
-                          {isLeader ? leaderLabel : 'تعيين كقائد'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
+                      {/* Middle: Label and Subtitle */}
+                      <View style={styles.optionTextContainer}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Text
+                            style={[
+                              styles.optionLabel,
+                              { color: isSelected ? THEME.primary : THEME.text },
+                              isSelected && { fontWeight: '800' }
+                            ]}
+                          >
+                            {item.label}
+                          </Text>
+                          {item.badge && (
+                            <View style={[styles.itemBadge, { backgroundColor: THEME.border }]}>
+                              <Text style={[styles.itemBadgeText, { color: THEME.textMuted }]}>{item.badge}</Text>
+                            </View>
+                          )}
+                        </View>
+                        {item.subtitle ? (
+                          <Text style={[styles.optionSubtitle, { color: THEME.textMuted }]}>
+                            {item.subtitle}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      {/* Right: Optional Leader Button for Photographers */}
+                      {onLeaderSelect && isSelected && (
+                        <TouchableOpacity
+                          style={[
+                            styles.leaderBtn,
+                            {
+                              backgroundColor: isLeader ? '#F59E0B' : THEME.surface,
+                              borderColor: isLeader ? '#F59E0B' : THEME.border
+                            }
+                          ]}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            onLeaderSelect(item.value);
+                          }}
+                        >
+                          <Crown size={12} color={isLeader ? '#fff' : '#F59E0B'} />
+                          <Text style={[styles.leaderBtnText, { color: isLeader ? '#fff' : THEME.text }]}>
+                            {isLeader ? leaderLabel : 'تعيين كقائد'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+
+              {/* Modal Bottom Actions */}
+              <View style={[styles.modalFooter, { borderTopColor: THEME.border }]}>
+                {clearable && !isMulti && selectedCount > 0 && (
+                  <TouchableOpacity
+                    style={[styles.clearBtn, { borderColor: THEME.border }]}
+                    onPress={() => {
+                      onSelect?.('');
+                      setModalOpen(false);
+                    }}
+                  >
+                    <Text style={[styles.clearBtnText, { color: THEME.danger }]}>مسح الاختيار</Text>
                   </TouchableOpacity>
-                );
-              }}
-            />
+                )}
 
-            {/* Modal Bottom Actions */}
-            <View style={[styles.modalFooter, { borderTopColor: THEME.border }]}>
-              {clearable && !isMulti && selectedCount > 0 && (
                 <TouchableOpacity
-                  style={[styles.clearBtn, { borderColor: THEME.border }]}
-                  onPress={() => {
-                    onSelect?.('');
-                    setModalOpen(false);
-                  }}
+                  style={[styles.confirmBtn, { backgroundColor: THEME.primary }]}
+                  onPress={() => setModalOpen(false)}
                 >
-                  <Text style={[styles.clearBtnText, { color: THEME.danger }]}>مسح الاختيار</Text>
+                  <Text style={styles.confirmBtnText}>
+                    {isMulti ? `تأكيد (${selectedCount})` : 'إغلاق'}
+                  </Text>
                 </TouchableOpacity>
-              )}
-
-              <TouchableOpacity
-                style={[styles.confirmBtn, { backgroundColor: THEME.primary }]}
-                onPress={() => setModalOpen(false)}
-              >
-                <Text style={styles.confirmBtnText}>
-                  {isMulti ? `تأكيد (${selectedCount})` : 'إغلاق'}
-                </Text>
-              </TouchableOpacity>
+              </View>
             </View>
           </TouchableOpacity>
         </KeyboardAvoidingView>

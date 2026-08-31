@@ -20,6 +20,9 @@
     "statusBar": {
       "hidden": true
     },
+    "androidNavigationBar": {
+      "visible": "immersive"
+    },
     "notification": {
       "icon": "./assets/logo_white.png",
       "color": "#0f4c81"
