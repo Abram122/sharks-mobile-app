@@ -343,8 +343,8 @@ export function SmartSelect({
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
