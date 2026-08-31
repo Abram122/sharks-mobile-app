@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
 import { rf, rs } from '../src/theme/responsive';
 import { StatusBar } from 'expo-status-bar';
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff, CheckSquare, Square, User, X } from 'lucide-react-native';
+
+const SAVED_ACCOUNTS_KEY = 'sharks_saved_accounts';
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -12,17 +15,77 @@ export default function LoginScreen() {
   const { width } = useWindowDimensions();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [savedAccounts, setSavedAccounts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    loadSavedAccounts();
+  }, []);
+
+  const loadSavedAccounts = async () => {
+    try {
+      const raw = await AsyncStorage.getItem(SAVED_ACCOUNTS_KEY);
+      if (raw) {
+        const accounts = JSON.parse(raw);
+        setSavedAccounts(accounts);
+        if (accounts.length > 0) {
+          // Pre-fill the most recently used account
+          setEmail(accounts[0].email || '');
+          setPassword(accounts[0].password || '');
+          setRememberMe(true);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load saved accounts', e);
+    }
+  };
+
+  const handleSelectAccount = (acc) => {
+    setEmail(acc.email);
+    setPassword(acc.password);
+  };
+
+  const handleRemoveSavedAccount = async (emailToRemove) => {
+    try {
+      const updated = savedAccounts.filter(a => a.email !== emailToRemove);
+      setSavedAccounts(updated);
+      await AsyncStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(updated));
+      if (email === emailToRemove) {
+        setEmail('');
+        setPassword('');
+      }
+    } catch (e) {
+      console.warn('Failed to remove saved account', e);
+    }
+  };
+
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+    if (!trimmedEmail || !trimmedPassword) {
       Alert.alert('خطأ', 'يرجى إدخال البريد الإلكتروني وكلمة المرور');
       return;
     }
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      await login(trimmedEmail, trimmedPassword);
+
+      // Save credentials if Remember Me is checked
+      if (rememberMe) {
+        const existing = savedAccounts.filter(a => a.email.toLowerCase() !== trimmedEmail.toLowerCase());
+        const updated = [
+          { email: trimmedEmail, password: trimmedPassword, lastUsed: new Date().toISOString() },
+          ...existing
+        ].slice(0, 5); // Keep up to 5 saved accounts
+        setSavedAccounts(updated);
+        await AsyncStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(updated));
+      } else {
+        const updated = savedAccounts.filter(a => a.email.toLowerCase() !== trimmedEmail.toLowerCase());
+        setSavedAccounts(updated);
+        await AsyncStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(updated));
+      }
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'فشل تسجيل الدخول. تحقق من بياناتك.';
       Alert.alert('فشل تسجيل الدخول', msg);
@@ -65,6 +128,51 @@ export default function LoginScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>تسجيل الدخول</Text>
 
+          {/* Saved Accounts Quick Selection */}
+          {savedAccounts.length > 0 && (
+            <View style={styles.savedAccountsContainer}>
+              <Text style={styles.savedAccountsLabel}>الحسابات المحفوظة:</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.savedAccountsList}>
+                {savedAccounts.map((acc) => {
+                  const isSelected = email.toLowerCase() === acc.email.toLowerCase();
+                  return (
+                    <View
+                      key={acc.email}
+                      style={[
+                        styles.savedAccountChip,
+                        isSelected && styles.savedAccountChipActive,
+                      ]}
+                    >
+                      <TouchableOpacity
+                        onPress={() => handleSelectAccount(acc)}
+                        style={styles.savedAccountChipBtn}
+                        activeOpacity={0.7}
+                      >
+                        <User size={13} color={isSelected ? '#fff' : 'rgba(255,255,255,0.7)'} />
+                        <Text
+                          style={[
+                            styles.savedAccountChipText,
+                            isSelected && styles.savedAccountChipTextActive,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {acc.email}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleRemoveSavedAccount(acc.email)}
+                        style={styles.removeSavedAccountBtn}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <X size={12} color="rgba(255,255,255,0.5)" />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+
           <View style={styles.field}>
             <Text style={styles.label}>البريد الإلكتروني</Text>
             <View style={styles.inputWrapper}>
@@ -106,6 +214,20 @@ export default function LoginScreen() {
               />
             </View>
           </View>
+
+          {/* Remember Me Checkbox */}
+          <TouchableOpacity
+            onPress={() => setRememberMe(v => !v)}
+            style={styles.rememberMeRow}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.rememberMeText}>حفظ الحساب وتذكر البيانات</Text>
+            {rememberMe ? (
+              <CheckSquare size={18} color={THEME.brandAccent || '#3B82F6'} />
+            ) : (
+              <Square size={18} color="rgba(255, 255, 255, 0.4)" />
+            )}
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.loginBtn, { backgroundColor: THEME.brandAccent, shadowColor: THEME.brandAccent }, loading && styles.loginBtnDisabled]}
@@ -259,12 +381,71 @@ const styles = StyleSheet.create({
   eyeIcon: { 
     fontSize: rf(18),
   },
+  rememberMeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: rs(8),
+    marginBottom: rs(20),
+  },
+  rememberMeText: {
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: rf(12),
+    fontWeight: '700',
+  },
+  savedAccountsContainer: {
+    marginBottom: rs(18),
+  },
+  savedAccountsLabel: {
+    color: 'rgba(255, 255, 255, 0.5)',
+    fontSize: rf(11),
+    fontWeight: '700',
+    textAlign: 'right',
+    marginBottom: rs(8),
+  },
+  savedAccountsList: {
+    gap: rs(8),
+    flexDirection: 'row-reverse',
+  },
+  savedAccountChip: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: rs(20),
+    paddingHorizontal: rs(10),
+    paddingVertical: rs(6),
+    gap: rs(6),
+  },
+  savedAccountChipActive: {
+    backgroundColor: '#3B82F6',
+    borderColor: '#3B82F6',
+  },
+  savedAccountChipBtn: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: rs(6),
+  },
+  savedAccountChipText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: rf(11),
+    fontWeight: '700',
+  },
+  savedAccountChipTextActive: {
+    color: '#FFF',
+    fontWeight: '800',
+  },
+  removeSavedAccountBtn: {
+    padding: rs(2),
+    marginLeft: rs(2),
+  },
   loginBtn: {
     borderRadius: rs(12),
     height: rs(52),
     justifyContent: 'center',
     alignItems: 'center', 
-    marginTop: rs(12),
+    marginTop: rs(4),
     backgroundColor: '#3B82F6',
     shadowColor: '#3B82F6',
     shadowOffset: { width: 0, height: 6 },
