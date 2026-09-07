@@ -349,8 +349,16 @@ export default function AddTicketScreen() {
     const priceInEGP = (parseFloat(form.price) || 0) * egpRate;
     const rest = (parseFloat(form.price) || 0) - (parseFloat(form.paid) || 0);
 
+    const tripLeader =
+      selectedTripObj.leaderId?._id ||
+      selectedTripObj.leaderId ||
+      (selectedTripObj.photographers && selectedTripObj.photographers.length > 0
+        ? (selectedTripObj.photographers[0]._id || selectedTripObj.photographers[0])
+        : null);
+
     const payload = {
       ...form,
+      tripLeader,
       includeEmail: showEmail,
       isPrivateAddress: form.isPrivateAddress,
       price: parseFloat(form.price) || 0,
