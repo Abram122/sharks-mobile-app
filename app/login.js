@@ -5,12 +5,14 @@ import { useAuth } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
 import { rf, rs } from '../src/theme/responsive';
 import { StatusBar } from 'expo-status-bar';
-import { Eye, EyeOff, CheckSquare, Square, User, X } from 'lucide-react-native';
+import { Eye, EyeOff, CheckSquare, Square, User, X, ShieldCheck } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 
 const SAVED_ACCOUNTS_KEY = 'sharks_saved_accounts';
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, isKioskMode } = useAuth();
+  const router = useRouter();
   const { THEME } = useTheme();
   const { width } = useWindowDimensions();
   const [email, setEmail] = useState('');
@@ -241,6 +243,44 @@ export default function LoginScreen() {
               <Text style={styles.loginBtnText}>دخول آمن</Text>
             )}
           </TouchableOpacity>
+
+          {isKioskMode && (
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                marginTop: 12,
+                paddingVertical: 12,
+                borderRadius: 12,
+                borderWidth: 1.5,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.12)'
+              }}
+              onPress={async () => {
+                setLoading(true);
+                try {
+                  const { authService } = require('../src/services/authService');
+                  const payload = await authService.exchangeDeviceToken();
+                  if (payload?.admin || payload?.token) {
+                    router.replace('/(tabs)');
+                  }
+                } catch (err) {
+                  Alert.alert('خطأ', err.message || 'تعذر الدخول التلقائي لوضع الكشك');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              <ShieldCheck size={18} color="#10b981" />
+              <Text style={{ color: '#10b981', fontWeight: '800', fontSize: 13 }}>
+                الدخول السريع بوضع الكشك (دائم)
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <Text style={styles.footer}>Sharks Group System v3.0 • Secured</Text>

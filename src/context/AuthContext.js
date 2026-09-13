@@ -3,6 +3,7 @@ import { authService } from '../services/authService';
 import { clearOfflineStorage } from '../services/offlineStorage';
 import smartCache from '../services/smartCache';
 import * as services from '../services/services';
+import { getDeviceId } from '../services/deviceIdentity';
 
 const AuthContext = createContext(null);
 
@@ -12,29 +13,65 @@ export const ALLOWED_MOBILE_ROLES = [
   'admin',
   'photographer',
   'photographer-responsible',
-  'delivery-responsible'
+  'delivery-responsible',
+  'delivery-coordinator'
 ];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isKioskMode, setIsKioskMode] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Restore session on launch
   useEffect(() => {
     const restore = async () => {
       try {
-        const AsyncStorage = require('@react-native-async-storage/async-storage').default;
-        let deviceUuid = await AsyncStorage.getItem('device_uuid');
-        if (!deviceUuid) {
-          deviceUuid = `DEV_${Date.now()}_${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-          await AsyncStorage.setItem('device_uuid', deviceUuid);
-        }
+        const deviceId = await getDeviceId();
+        const deviceToken = await authService.getStoredDeviceToken();
+        const hasKiosk = !!deviceToken;
+        setIsKioskMode(hasKiosk);
 
         const token = await authService.getStoredToken();
         const storedUser = await authService.getStoredUser();
 
+        // ── SCENARIO 1: Device has Kiosk Mode Enabled ──
+        if (hasKiosk) {
+          // Immediately populate cached user if available for 0ms initial load
+          if (storedUser) {
+            setUser(storedUser);
+          }
+
+          try {
+            // Silently exchange the permanent deviceToken for a fresh session
+            const exchangeRes = await authService.exchangeDeviceToken(deviceId);
+            const verifiedUser = exchangeRes.admin || exchangeRes.data;
+            if (verifiedUser) {
+              setUser(verifiedUser);
+              smartCache.preloadMasterData(services);
+              setLoading(false);
+              return;
+            }
+          } catch (exchangeErr) {
+            console.warn('[AuthContext] Kiosk token exchange error:', exchangeErr.message);
+            const isAuthRejection = exchangeErr.response && (exchangeErr.response.status === 401 || exchangeErr.response.status === 403);
+
+            if (isAuthRejection) {
+              console.warn('[AuthContext] Kiosk token revoked by server. Disabling kiosk mode.');
+              await authService.clearDeviceToken();
+              setIsKioskMode(false);
+            } else if (storedUser) {
+              // Server is offline or network error: retain cached session per kiosk mode specification!
+              console.log('[AuthContext] Operating in offline kiosk mode with cached session.');
+              setUser(storedUser);
+              smartCache.preloadMasterData(services);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+
+        // ── SCENARIO 2: Normal session restore ──
         if (!token || !storedUser) {
-          // No token or user data stored — go straight to login
           setUser(null);
           setLoading(false);
           return;
@@ -43,16 +80,14 @@ export function AuthProvider({ children }) {
         // Validate role on restore
         const role = storedUser?.role || storedUser?.admin?.role;
         if (!ALLOWED_MOBILE_ROLES.includes(role)) {
-          await authService.logout();
+          await authService.logout(true);
           setUser(null);
           setLoading(false);
           return;
         }
 
-        // Token and user exist locally. Pre-populate immediately so the app shows dashboard instead of flickering login
+        // Token and user exist locally. Pre-populate immediately
         setUser(storedUser);
-
-        // Preload master data in the background (0ms form load time later)
         smartCache.preloadMasterData(services);
 
         // Verify with the server in the background (with a fast timeout)
@@ -64,7 +99,7 @@ export function AuthProvider({ children }) {
           if (verifiedUser) {
             const verifiedRole = verifiedUser?.role;
             if (!ALLOWED_MOBILE_ROLES.includes(verifiedRole)) {
-              await authService.logout();
+              await authService.logout(true);
               setUser(null);
             } else {
               setUser(verifiedUser);
@@ -72,7 +107,6 @@ export function AuthProvider({ children }) {
           }
         } catch (error) {
           console.log('[AuthContext] Background verification failed (offline or server error). Sticking to cached session.');
-          // Check if token was wiped by 401 response interceptor
           const stillHasToken = await authService.getStoredToken();
           if (!stillHasToken) {
             setUser(null);
@@ -103,16 +137,28 @@ export function AuthProvider({ children }) {
     }
 
     setUser(userData);
-    // Preload master data in the background after successful login
     smartCache.preloadMasterData(services);
     return res;
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
+    await authService.logout(true);
     await clearOfflineStorage();
     await smartCache.clearAll();
+    setIsKioskMode(false);
     setUser(null);
+  }, []);
+
+  const enableKioskMode = useCallback(async (deviceLabel) => {
+    const deviceId = await getDeviceId();
+    const result = await authService.registerDevice(deviceId, deviceLabel);
+    setIsKioskMode(true);
+    return result;
+  }, []);
+
+  const disableKioskMode = useCallback(async () => {
+    await authService.clearDeviceToken();
+    setIsKioskMode(false);
   }, []);
 
   const userRole = user?.role || user?.admin?.role;
@@ -126,10 +172,13 @@ export function AuthProvider({ children }) {
     isSuperAdmin,
     isDelivery,
     isPhotographer,
+    isKioskMode,
     loading,
     login,
-    logout
-  }), [user, userRole, isSuperAdmin, isDelivery, isPhotographer, loading, login, logout]);
+    logout,
+    enableKioskMode,
+    disableKioskMode
+  }), [user, userRole, isSuperAdmin, isDelivery, isPhotographer, isKioskMode, loading, login, logout, enableKioskMode, disableKioskMode]);
 
   return (
     <AuthContext.Provider value={contextValue}>
@@ -139,3 +188,4 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+

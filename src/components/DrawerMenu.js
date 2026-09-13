@@ -12,23 +12,15 @@ import * as Updates from 'expo-updates';
 import * as SecureStore from 'expo-secure-store';
 
 function KioskModeButton({ THEME }) {
-  const [hasDeviceToken, setHasDeviceToken] = useState(false);
+  const { isKioskMode, enableKioskMode, disableKioskMode } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const checkToken = async () => {
-      const token = await authService.getStoredDeviceToken();
-      setHasDeviceToken(!!token);
-    };
-    checkToken();
-  }, []);
-
   const handleToggle = async () => {
-    if (hasDeviceToken) {
+    if (isKioskMode) {
       // Already registered, offer to disable/revoke locally
       Alert.alert(
         'إلغاء تفعيل الوضع الدائم',
-        'هل تريد إلغاء وضع الكشك (الوصول الدائم) على هذا الجهاز؟ سيتعين عليك تسجيل الدخول مرة أخرى في المرة القادمة.',
+        'هل تريد إلغاء وضع الكشك (الوصول الدائم) على هذا الجهاز؟ سيعود التطبيق لطلب تسجيل الدخول عند انتهاء الصلاحية.',
         [
           { text: 'إلغاء', style: 'cancel' },
           { 
@@ -37,8 +29,7 @@ function KioskModeButton({ THEME }) {
             onPress: async () => {
               setLoading(true);
               try {
-                await authService.logout(); // Wipes deviceToken too
-                setHasDeviceToken(false);
+                await disableKioskMode();
                 Alert.alert('نجاح', 'تم إلغاء تفعيل وضع الكشك بنجاح.');
               } catch (err) {
                 Alert.alert('خطأ', 'فشل إلغاء تفعيل الوضع الدائم.');
@@ -53,7 +44,7 @@ function KioskModeButton({ THEME }) {
       // Offer to register
       Alert.alert(
         'تفعيل وضع الكشك (الوصول الدائم)',
-        'يسمح هذا لوضع الكشك بالعمل بدون انتهاء صلاحية الجلسة، ولن يطالبك التطبيق بتسجيل الدخول مرة أخرى حتى لو كان السيرفر غير متصل. هل تود تفعيل هذا الخيار؟',
+        'يسمح هذا لوضع الكشك بالعمل بدون انتهاء صلاحية الجلسة، ولن يطالبك التطبيق بتسجيل الدخول مرة أخرى حتى لو تم إغلاق التطبيق أو كان السيرفر غير متصل. هل تود تفعيل هذا الخيار؟',
         [
           { text: 'إلغاء', style: 'cancel' },
           {
@@ -61,22 +52,8 @@ function KioskModeButton({ THEME }) {
             onPress: async () => {
               setLoading(true);
               try {
-                // Get hardware ID or fall back to secure random persistent ID
-                let deviceId = Platform.OS === 'android' 
-                  ? Application.androidId 
-                  : await Application.getIosIdForVendorAsync();
-
-                if (!deviceId) {
-                  deviceId = await SecureStore.getItemAsync('fallback_device_id');
-                  if (!deviceId) {
-                    deviceId = `dev_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-                    await SecureStore.setItemAsync('fallback_device_id', deviceId);
-                  }
-                }
-
                 const label = `${Platform.OS === 'android' ? 'Android' : 'iOS'} Device (${new Date().toLocaleDateString()})`;
-                await authService.registerDevice(deviceId, label);
-                setHasDeviceToken(true);
+                await enableKioskMode(label);
                 Alert.alert('تم التفعيل', 'تم تفعيل وضع الكشك بنجاح. هذا الجهاز الآن موثق بشكل دائم.');
               } catch (err) {
                 Alert.alert('خطأ', err.response?.data?.message || err.message || 'فشلت عملية التفعيل. تأكد من اتصالك بالإنترنت.');
@@ -104,22 +81,23 @@ function KioskModeButton({ THEME }) {
       style={[
         styles.kioskBtn, 
         { 
-          backgroundColor: hasDeviceToken ? THEME.success + '15' : THEME.primary + '15',
-          borderColor: hasDeviceToken ? THEME.success : THEME.primary 
+          backgroundColor: isKioskMode ? THEME.success + '15' : THEME.primary + '15',
+          borderColor: isKioskMode ? THEME.success : THEME.primary 
         }
       ]}
     >
-      {hasDeviceToken ? (
+      {isKioskMode ? (
         <ShieldCheck color={THEME.success || '#10b981'} size={20} />
       ) : (
         <ShieldAlert color={THEME.primary} size={20} />
       )}
-      <Text style={[styles.kioskText, { color: hasDeviceToken ? (THEME.success || '#10b981') : THEME.text }]}>
-        {hasDeviceToken ? 'وضع الكشك: نشط (دائم)' : 'تفعيل وضع الكشك (الدائم)'}
+      <Text style={[styles.kioskText, { color: isKioskMode ? (THEME.success || '#10b981') : THEME.text }]}>
+        {isKioskMode ? 'وضع الكشك: نشط (دائم)' : 'تفعيل وضع الكشك (الدائم)'}
       </Text>
     </TouchableOpacity>
   );
 }
+
 
 export default function DrawerMenu() {
   const [isOpen, setIsOpen] = useState(false);

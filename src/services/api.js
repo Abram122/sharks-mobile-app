@@ -104,16 +104,17 @@ api.interceptors.response.use(
 
         // If refresh failed or was not available, try the persistent deviceToken exchange if available
         if (!newAccessToken && storedDeviceToken) {
-          const Application = require('expo-application');
-          const deviceId = Platform.OS === 'android' 
-            ? Application.androidId 
-            : (await Application.getIosIdForVendorAsync() || 'unknown_ios');
+          const { getDeviceId } = require('./deviceIdentity');
+          const deviceId = (await getItem('deviceId')) || (await getDeviceId());
 
           const response = await axios.post(`${BASE_URL}/devices/exchange`, {
             deviceToken: storedDeviceToken,
             deviceId
           });
           newAccessToken = response.data.token;
+          if (response.data.admin) {
+            await setItem('authUser', JSON.stringify(response.data.admin));
+          }
           console.log('[API] Silent device token exchange successful.');
         }
 
@@ -140,11 +141,17 @@ api.interceptors.response.use(
 
         processQueue(refreshError, null);
 
-        if (isAuthError || refreshError.message === 'No refresh token or device token available') {
-          console.warn('[API] Silent refresh rejected by auth validation. Cleaning up credentials.');
-          await removeItems('authToken', 'authUser', 'refreshToken', 'deviceToken');
+        // ONLY wipe deviceToken if the device exchange endpoint itself rejected/revoked it
+        const isDeviceExchangeFailure = refreshError.config?.url?.includes('/devices/exchange') && isAuthError;
+
+        if (isDeviceExchangeFailure) {
+          console.warn('[API] Device token explicitly rejected/revoked by server. Cleaning up kiosk credentials.');
+          await removeItems('authToken', 'authUser', 'refreshToken', 'deviceToken', 'deviceId');
+        } else if (isAuthError && !storedDeviceToken) {
+          console.warn('[API] Silent refresh rejected by auth validation. Cleaning up user credentials.');
+          await removeItems('authToken', 'authUser', 'refreshToken');
         } else {
-          console.warn('[API] Silent refresh failed due to server/network issue. Retaining credentials for offline state.');
+          console.warn('[API] Silent refresh failed due to server/network issue or inactive refresh token. Retaining credentials for offline/kiosk state.');
         }
         return Promise.reject(refreshError);
       } finally {

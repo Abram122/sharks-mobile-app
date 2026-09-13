@@ -1,6 +1,7 @@
 import api from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { getDeviceId } from './deviceIdentity';
 
 // Web fallback: use localStorage since AsyncStorage is native/web compatible but localStorage is direct
 const storage = {
@@ -37,11 +38,19 @@ export const authService = {
     return payload;
   },
 
-  logout: async () => {
+  logout: async (clearKiosk = false) => {
     await storage.delete('authToken');
     await storage.delete('authUser');
     await storage.delete('refreshToken');
+    if (clearKiosk) {
+      await storage.delete('deviceToken');
+      await storage.delete('deviceId');
+    }
+  },
+
+  clearDeviceToken: async () => {
     await storage.delete('deviceToken');
+    await storage.delete('deviceId');
   },
 
   getStoredUser: async () => {
@@ -69,24 +78,35 @@ export const authService = {
     }
   },
 
+  getStoredDeviceId: async () => {
+    try {
+      return await storage.get('deviceId');
+    } catch {
+      return null;
+    }
+  },
+
   verify: async () => {
     const response = await api.get('/admin/verify');
     return response.data;
   },
 
-  registerDevice: async (deviceId, deviceLabel) => {
+  registerDevice: async (explicitDeviceId = null, deviceLabel = '') => {
+    const deviceId = explicitDeviceId || (await getDeviceId());
     const response = await api.post('/devices/register', { deviceId, deviceLabel });
     const { deviceToken } = response.data;
     if (deviceToken) {
       await storage.set('deviceToken', deviceToken);
+      await storage.set('deviceId', deviceId);
     }
     return response.data;
   },
 
-  exchangeDeviceToken: async (deviceId) => {
+  exchangeDeviceToken: async (explicitDeviceId = null) => {
     const deviceToken = await storage.get('deviceToken');
     if (!deviceToken) throw new Error('No device token found locally');
     
+    const deviceId = explicitDeviceId || (await storage.get('deviceId')) || (await getDeviceId());
     const response = await api.post('/devices/exchange', { deviceToken, deviceId });
     const payload = response.data;
     const token = payload.token;
@@ -101,3 +121,4 @@ export const authService = {
     return payload;
   }
 };
+

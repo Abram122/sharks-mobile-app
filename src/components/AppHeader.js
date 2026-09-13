@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Image, Platform, StatusBar, TouchableOpacity, DeviceEventEmitter } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import DrawerMenu from './DrawerMenu';
 import NotificationCenterModal, { notificationHistoryService } from './NotificationCenterModal';
-import { Bell } from 'lucide-react-native';
+import { Bell, ShieldCheck } from 'lucide-react-native';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 
 export default function AppHeader({ title = 'Sharks System', subtitle }) {
   const { THEME, themeName } = useTheme();
+  const { isKioskMode } = useAuth();
   const [notifVisible, setNotifVisible] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const insets = useSafeAreaInsets();
@@ -33,9 +35,17 @@ export default function AppHeader({ title = 'Sharks System', subtitle }) {
           style={styles.logoImage}
         />
         <View style={styles.textContainer}>
-          <Text style={[styles.systemTitle, { color: THEME.text }]} numberOfLines={1}>
-            {title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[styles.systemTitle, { color: THEME.text }]} numberOfLines={1}>
+              {title}
+            </Text>
+            {isKioskMode && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: (THEME.success || '#10b981') + '1c', borderColor: (THEME.success || '#10b981') + '44', borderWidth: 1, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 6 }}>
+                <ShieldCheck size={10} color={THEME.success || '#10b981'} />
+                <Text style={{ fontSize: 9, fontWeight: '800', color: THEME.success || '#10b981' }}>كشك دائم</Text>
+              </View>
+            )}
+          </View>
           {subtitle ? (
             <Text style={[styles.subtitle, { color: THEME.textMuted }]} numberOfLines={1}>
               {subtitle}
