@@ -99,21 +99,25 @@ export function DarkSelect({ value, options = [], onSelect, placeholder = 'Selec
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
           <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
             <ScrollView style={{ maxHeight: 300 }}>
-              {(Array.isArray(options) ? options : []).map(opt => {
-                const isSelected = String(value) === String(opt.value);
-                return (
-                  <TouchableOpacity
-                    key={opt.value}
-                    style={[styles.optionBtn, isSelected && styles.optionBtnActive]}
-                    onPress={() => { onSelect(opt.value); setOpen(false); }}
-                  >
-                    {isSelected && <Check size={16} color={THEME.primary} />}
-                    <Text style={[styles.optionText, isSelected && styles.optionTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {(Array.isArray(options) ? options : []).length === 0 ? (
+                <Text style={styles.noResults}>{placeholder || 'No options available'}</Text>
+              ) : (
+                (Array.isArray(options) ? options : []).map(opt => {
+                  const isSelected = String(value) === String(opt.value);
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      style={[styles.optionBtn, isSelected && styles.optionBtnActive]}
+                      onPress={() => { onSelect(opt.value); setOpen(false); }}
+                    >
+                      {isSelected && <Check size={16} color={THEME.primary} />}
+                      <Text style={[styles.optionText, isSelected && styles.optionTextActive]}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })
+              )}
             </ScrollView>
           </View>
         </TouchableOpacity>

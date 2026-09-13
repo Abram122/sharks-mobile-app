@@ -114,7 +114,7 @@ export const marinaService = {
 
 export const tourService = {
   getAll: (options = {}) =>
-    smartCache.fetch('tours_all', () => api.get('/tours'), {
+    smartCache.fetch('tours_all_v2', () => api.get('/tours?limit=1000'), {
       memoryTtl: CACHE_TTL.MASTER_DATA.MEMORY,
       storageTtl: CACHE_TTL.MASTER_DATA.STORAGE,
       ...options,

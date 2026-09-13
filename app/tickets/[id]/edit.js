@@ -145,26 +145,43 @@ export default function EditTicketScreen() {
   useEffect(() => {
     const loadData = async () => {
       setFetching(true);
+      const extractData = (res) => {
+        if (!res) return [];
+        if (Array.isArray(res)) return res;
+        if (Array.isArray(res.data)) return res.data;
+        if (Array.isArray(res.data?.data)) return res.data.data;
+        if (Array.isArray(res.items)) return res.items;
+        return [];
+      };
+
       try {
         const online = (await Network.getNetworkStateAsync()).isConnected;
         
         if (online) {
           try {
             const [tripsRes, toursRes, guidesRes, pmRes, ratesRes, hotelsRes] = await Promise.all([
-              tripService.getToday(),
-              tourService.getAll(),
+              tripService.getToday().catch(() => ({ data: { data: [] } })),
+              tourService.getAll().catch(() => ({ data: { data: [] } })),
               tourGuideService.getAll().catch(() => ({ data: { data: [] } })),
-              paymentMethodService.getAll(),
-              currencyService.getRates(),
-              hotelService.getAll(),
+              paymentMethodService.getAll().catch(() => ({ data: { data: [] } })),
+              currencyService.getRates().catch(() => ({ data: { data: [] } })),
+              hotelService.getAll().catch(() => ({ data: { data: [] } })),
             ]);
 
-            const loadedTrips = Array.isArray(tripsRes.data?.data) ? tripsRes.data.data : [];
-            const loadedTours = Array.isArray(toursRes.data?.data) ? toursRes.data.data : [];
-            const loadedGuides = Array.isArray(guidesRes.data?.data) ? guidesRes.data.data : [];
-            const loadedPms = Array.isArray(pmRes.data?.data) ? pmRes.data.data : [];
-            const loadedRates = Array.isArray(ratesRes.data?.data) ? ratesRes.data.data : [];
-            const loadedHotels = Array.isArray(hotelsRes.data?.data) ? hotelsRes.data.data : [];
+            const loadedTrips = extractData(tripsRes);
+            let loadedTours = extractData(toursRes);
+            const loadedGuides = extractData(guidesRes);
+            const loadedPms = extractData(pmRes);
+            const loadedRates = extractData(ratesRes);
+            const loadedHotels = extractData(hotelsRes);
+
+            // If online fetch returned empty tours, attempt recovery from local persistent cache
+            if (loadedTours.length === 0) {
+              const cachedTours = await getCachedFormData('tours');
+              if (Array.isArray(cachedTours) && cachedTours.length > 0) {
+                loadedTours = cachedTours;
+              }
+            }
 
             setTrips(loadedTrips);
             setTours(loadedTours);
@@ -173,12 +190,12 @@ export default function EditTicketScreen() {
             setRates(loadedRates);
             setHotels(loadedHotels);
 
-            await cacheFormData('trips', loadedTrips);
-            await cacheFormData('tours', loadedTours);
-            await cacheFormData('tour_guides', loadedGuides);
-            await cacheFormData('paymentMethods', loadedPms);
-            await cacheFormData('rates', loadedRates);
-            await cacheFormData('hotels', loadedHotels);
+            if (loadedTrips.length > 0) await cacheFormData('trips', loadedTrips);
+            if (loadedTours.length > 0) await cacheFormData('tours', loadedTours);
+            if (loadedGuides.length > 0) await cacheFormData('tour_guides', loadedGuides);
+            if (loadedPms.length > 0) await cacheFormData('paymentMethods', loadedPms);
+            if (loadedRates.length > 0) await cacheFormData('rates', loadedRates);
+            if (loadedHotels.length > 0) await cacheFormData('hotels', loadedHotels);
           } catch (apiErr) {
             console.warn('[EditTicket] API fetch failed, falling back to cache:', apiErr.message);
             const [cachedTrips, cachedTours, cachedGuides, cachedPms, cachedRates, cachedHotels] = await Promise.all([
@@ -672,10 +689,14 @@ export default function EditTicketScreen() {
             {includeTour && (
               <View style={{ marginBottom: 16 }}>
                 <Label text="Tour" required />
-                <DarkSelect 
+                <SearchableSelect 
+                  label="Tour"
                   value={form.tour} 
                   onSelect={v => set('tour', v)} 
-                  options={(Array.isArray(tours) ? tours : []).map(t => ({ value: t._id, label: `${t.name} (${t.percentage}%)` }))} 
+                  options={(Array.isArray(tours) ? tours : []).map(t => ({
+                    value: t._id,
+                    label: `${t.name || ''}${t.percentage !== undefined && t.percentage !== null ? ` (${t.percentage}%)` : ''}`
+                  }))} 
                   placeholder="Select Tour"
                   error={errors.tour}
                 />
