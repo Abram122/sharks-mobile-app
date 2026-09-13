@@ -1,20 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import {
   boatService, submarineService, speedService,
   marinaService, supplierService, photographerService, tripService
 } from '../../src/services/services';
-import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, Search, X, Copy } from 'lucide-react-native';
+import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, X, Copy } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
 import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
 
-import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime, formatTime12h } from '../../src/utils/dateTimeUtils';
+import { combineTripDateTime, formatTime12h } from '../../src/utils/dateTimeUtils';
 
 const EMPTY_TRIP = {
   supplierId: '',
@@ -29,9 +28,8 @@ const EMPTY_TRIP = {
 };
 
 export default function AddTripScreen() {
-  const { user, isSuperAdmin } = useAuth();
+  const { isSuperAdmin } = useAuth();
   const { THEME } = useTheme();
-  const router = useRouter();
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
