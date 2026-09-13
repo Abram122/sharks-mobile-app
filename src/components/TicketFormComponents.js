@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, Modal,
   ScrollView, Platform, useWindowDimensions
@@ -370,8 +370,19 @@ export function TimePickerModal({ visible, onClose, onSelect, initialTime }) {
   const { width } = useWindowDimensions();
   const isTablet = width >= 600;
 
-  const [selectedHour, setSelectedHour] = useState(initialTime ? initialTime.split(':')[0] : '09');
-  const [selectedMinute, setSelectedMinute] = useState(initialTime ? initialTime.split(':')[1] : '00');
+  const [selectedHour, setSelectedHour] = useState(initialTime ? initialTime.split(':')[0] : '23');
+  const [selectedMinute, setSelectedMinute] = useState(initialTime ? initialTime.split(':')[1] : '30');
+
+  useEffect(() => {
+    if (initialTime && initialTime.includes(':')) {
+      const parts = initialTime.split(':');
+      setSelectedHour(parts[0]);
+      setSelectedMinute(parts[1]);
+    } else if (!initialTime) {
+      setSelectedHour('23');
+      setSelectedMinute('30');
+    }
+  }, [initialTime, visible]);
 
   const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   const minutes = ['00', '15', '30', '45'];

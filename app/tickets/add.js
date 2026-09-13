@@ -90,7 +90,7 @@ export default function AddTicketScreen() {
     currency: 'USD',
     paymentMethod: '',
     deliveryLocation: '',
-    deliveryTime: '',
+    deliveryTime: '23:30',
     deliveryDate: 'today',
     guidePercentage: '',
     tourGuide: '',
@@ -138,6 +138,7 @@ export default function AddTicketScreen() {
     setDataLoading(true);
     setCheckingTrips(true);
     let loadedTrips = [];
+    let loadedPms = [];
     try {
       const online = (await Network.getNetworkStateAsync()).isConnected;
       setIsOnline(online);
@@ -168,7 +169,7 @@ export default function AddTicketScreen() {
           loadedTrips = rawTrips.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
           let loadedTours = extractData(toursRes);
           const loadedGuides = extractData(guidesRes);
-          const loadedPms = extractData(pmRes);
+          loadedPms = extractData(pmRes);
           const loadedRates = extractData(ratesRes);
           const loadedHotels = extractData(hotelsRes);
 
@@ -207,10 +208,11 @@ export default function AddTicketScreen() {
 
           const todayDateStr = new Date().toLocaleDateString('en-CA');
           loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+          loadedPms = Array.isArray(cachedPms) ? cachedPms : [];
           setTrips(loadedTrips);
           setTours(Array.isArray(cachedTours) ? cachedTours : []);
           setTourGuides(Array.isArray(cachedGuides) ? cachedGuides : []);
-          setPaymentMethods(Array.isArray(cachedPms) ? cachedPms : []);
+          setPaymentMethods(loadedPms);
           setRates(Array.isArray(cachedRates) ? cachedRates : []);
           setHotels(Array.isArray(cachedHotels) ? cachedHotels : []);
         }
@@ -224,13 +226,22 @@ export default function AddTicketScreen() {
 
         const todayDateStr = new Date().toLocaleDateString('en-CA');
         loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+        loadedPms = Array.isArray(cachedPms) ? cachedPms : [];
         setTrips(loadedTrips);
         setTours(Array.isArray(cachedTours) ? cachedTours : []);
         setTourGuides(Array.isArray(cachedGuides) ? cachedGuides : []);
-        setPaymentMethods(Array.isArray(cachedPms) ? cachedPms : []);
+        setPaymentMethods(loadedPms);
         setRates(Array.isArray(cachedRates) ? cachedRates : []);
         setHotels(Array.isArray(cachedHotels) ? cachedHotels : []);
       }
+
+      // Pre-select Cash payment method if not set, and ensure 23:30 delivery time
+      const cashPm = (Array.isArray(loadedPms) ? loadedPms : []).find(pm => (pm.name || '').toLowerCase() === 'cash');
+      setForm(f => ({
+        ...f,
+        paymentMethod: f.paymentMethod || (cashPm ? cashPm._id : f.paymentMethod),
+        deliveryTime: f.deliveryTime || '23:30'
+      }));
 
       if (user && (user.role === 'photographer' || user.role === 'photographer-responsible')) {
         if (loadedTrips.length === 0) {
@@ -509,7 +520,17 @@ export default function AddTicketScreen() {
                   <CheckboxRight 
                     label="Private Address" 
                     checked={form.isPrivateAddress} 
-                    onPress={() => setForm(f => ({ ...f, isPrivateAddress: !f.isPrivateAddress, hotel: '', deliveryLocation: '', deliveryTime: '' }))} 
+                    onPress={() => {
+                      const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === form.paymentMethod);
+                      const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                      setForm(f => ({ 
+                        ...f, 
+                        isPrivateAddress: !f.isPrivateAddress, 
+                        hotel: '', 
+                        deliveryLocation: '', 
+                        deliveryTime: isCash ? '23:30' : '' 
+                      }));
+                    }} 
                   />
                 </View>
                 {form.isPrivateAddress ? (
@@ -609,7 +630,23 @@ export default function AddTicketScreen() {
             <View style={[styles.gridRow, { alignItems: 'flex-end', marginBottom: 16 }]}>
               <View style={[styles.gridCol, { width: '58%' }]}>
                 <Label text="PAYMENT METHOD" required />
-                <DarkSelect value={form.paymentMethod} onSelect={v => set('paymentMethod', v)} options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({ value: p._id, label: p.name }))} error={errors.paymentMethod} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} />
+                <DarkSelect 
+                  value={form.paymentMethod} 
+                  onSelect={v => {
+                    const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === v);
+                    const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                    const selectedHotel = (Array.isArray(hotels) ? hotels : []).find(h => h.name === form.hotel);
+                    setForm(f => ({
+                      ...f,
+                      paymentMethod: v,
+                      deliveryTime: isCash ? '23:30' : (selectedHotel?.defaultTime || '')
+                    }));
+                    setErrors(prev => ({ ...prev, paymentMethod: undefined }));
+                  }} 
+                  options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({ value: p._id, label: p.name }))} 
+                  error={errors.paymentMethod} 
+                  style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} 
+                />
               </View>
               <View style={[styles.gridCol, { width: '38%' }]}>
                 <Label text="CURRENCY" />

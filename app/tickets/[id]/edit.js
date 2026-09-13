@@ -508,7 +508,17 @@ export default function EditTicketScreen() {
                 <CheckboxRight 
                   label="Private Address" 
                   checked={form.isPrivateAddress} 
-                  onPress={() => setForm(f => ({ ...f, isPrivateAddress: !f.isPrivateAddress, hotel: '', deliveryLocation: '', deliveryTime: '' }))} 
+                  onPress={() => {
+                    const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === form.paymentMethod);
+                    const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                    setForm(f => ({ 
+                      ...f, 
+                      isPrivateAddress: !f.isPrivateAddress, 
+                      hotel: '', 
+                      deliveryLocation: '', 
+                      deliveryTime: isCash ? '23:30' : '' 
+                    }));
+                  }} 
                 />
               </View>
               {form.isPrivateAddress ? (
@@ -608,7 +618,23 @@ export default function EditTicketScreen() {
           <View style={[styles.gridRow, { alignItems: 'flex-end', marginBottom: 16 }]}>
             <View style={[styles.gridCol, { width: '58%' }]}>
               <Label text="PAYMENT METHOD" required />
-              <DarkSelect value={form.paymentMethod} onSelect={v => set('paymentMethod', v)} options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({value: p._id, label: p.name}))} error={errors.paymentMethod} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} />
+              <DarkSelect 
+                value={form.paymentMethod} 
+                onSelect={v => {
+                  const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === v);
+                  const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                  const selectedHotel = (Array.isArray(hotels) ? hotels : []).find(h => h.name === form.hotel);
+                  setForm(f => ({
+                    ...f,
+                    paymentMethod: v,
+                    deliveryTime: isCash ? '23:30' : (selectedHotel?.defaultTime || '')
+                  }));
+                  setErrors(prev => ({ ...prev, paymentMethod: undefined }));
+                }} 
+                options={(Array.isArray(paymentMethods) ? paymentMethods : []).map(p => ({value: p._id, label: p.name}))} 
+                error={errors.paymentMethod} 
+                style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} 
+              />
             </View>
             <View style={[styles.gridCol, { width: '38%' }]}>
               <Label text="CURRENCY" />
