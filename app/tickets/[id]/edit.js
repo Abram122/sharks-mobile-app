@@ -534,7 +534,14 @@ export default function EditTicketScreen() {
                   value={form.hotel} 
                   onSelect={(v) => {
                     const h = hotels.find(x => x.name === v);
-                    setForm(f => ({ ...f, hotel: v, deliveryLocation: h?.defaultLocation || f.deliveryLocation, deliveryTime: h?.defaultTime || f.deliveryTime }));
+                    const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === form.paymentMethod);
+                    const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                    setForm(f => ({ 
+                      ...f, 
+                      hotel: v, 
+                      deliveryLocation: h?.defaultLocation || f.deliveryLocation, 
+                      deliveryTime: isCash ? '23:30' : (h?.defaultTime || f.deliveryTime) 
+                    }));
                     setErrors(prev => ({ ...prev, hotel: undefined }));
                   }} 
                   options={(Array.isArray(hotels) ? hotels : []).map(h => ({ value: h.name, label: h.name }))}
