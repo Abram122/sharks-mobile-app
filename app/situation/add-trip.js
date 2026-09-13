@@ -8,7 +8,7 @@ import {
   boatService, submarineService, speedService,
   marinaService, supplierService, photographerService, tripService
 } from '../../src/services/services';
-import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, Search, X } from 'lucide-react-native';
+import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, Search, X, Copy } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
@@ -148,6 +148,17 @@ export default function AddTripScreen() {
     setTrips(updated);
   };
 
+  const duplicateTripRow = (index) => {
+    const source = trips[index];
+    const clone = {
+      ...source,
+      photographers: Array.isArray(source.photographers) ? [...source.photographers] : []
+    };
+    const updated = [...trips];
+    updated.splice(index + 1, 0, clone);
+    setTrips(updated);
+  };
+
   const handleSubmit = async () => {
     if (submitting) return;
 
@@ -274,11 +285,22 @@ export default function AddTripScreen() {
                   <Text style={[styles.tripCardTitle, { color: THEME.primary }]}>رحلة #{idx + 1}</Text>
                 </View>
 
-                {trips.length > 1 && (
-                  <TouchableOpacity onPress={() => removeTripRow(idx)} style={styles.deleteCardBtn}>
-                    <Trash2 size={18} color={THEME.danger} />
+                <View style={styles.headerActionsRow}>
+                  <TouchableOpacity
+                    onPress={() => duplicateTripRow(idx)}
+                    style={[styles.duplicateCardBtn, { backgroundColor: THEME.primary + '15', borderColor: THEME.primary + '30' }]}
+                    activeOpacity={0.7}
+                  >
+                    <Copy size={14} color={THEME.primary} />
+                    <Text style={[styles.duplicateCardText, { color: THEME.primary }]}>تكرار</Text>
                   </TouchableOpacity>
-                )}
+
+                  {trips.length > 1 && (
+                    <TouchableOpacity onPress={() => removeTripRow(idx)} style={styles.deleteCardBtn} activeOpacity={0.7}>
+                      <Trash2 size={18} color={THEME.danger} />
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
 
               <View style={{ padding: spacing.md, gap: 4 }}>
@@ -518,6 +540,9 @@ const styles = StyleSheet.create({
   tripBadgeContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badgeDot: { width: 8, height: 8, borderRadius: 4 },
   tripCardTitle: { fontSize: typography.base, fontWeight: '900' },
+  headerActionsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  duplicateCardBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.sm, borderWidth: 1 },
+  duplicateCardText: { fontSize: 12, fontWeight: '800' },
   deleteCardBtn: { padding: 4 },
   fieldHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   fieldLabel: { fontSize: typography.sm, fontWeight: '700' },
