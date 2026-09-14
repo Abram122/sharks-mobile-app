@@ -11,10 +11,13 @@ export const ALLOWED_MOBILE_ROLES = [
   'super-admin',
   'superadmin',
   'admin',
+  'accountant',
   'photographer',
   'photographer-responsible',
   'delivery-responsible',
-  'delivery-coordinator'
+  'delivery-coordinator',
+  'editor',
+  'editors'
 ];
 
 export function AuthProvider({ children }) {
