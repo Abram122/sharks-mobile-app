@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Modal, Platform, KeyboardAvoidingView, useWindowDimensions, DeviceEventEmitter } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ticketService, tripService, tourService, tourGuideService, paymentMethodService, currencyService, hotelService } from '../../src/services/services';
 import { addToQueue, cacheFormData, getCachedFormData } from '../../src/services/offlineStorage';
 import { generateSerialNumber } from '../../src/utils/serialUtils';
@@ -27,6 +27,8 @@ export default function AddTicketScreen() {
   const styles = getCachedTicketStyles(THEME, width);
   const isTablet = width >= 600;
   const { user } = useAuth();
+  const params = useLocalSearchParams();
+  const targetTripId = params?.tripId ? String(params.tripId) : null;
 
   const scrollRef = useRef(null);
   const fieldPositions = useRef({});
@@ -167,6 +169,9 @@ export default function AddTicketScreen() {
           const todayDateStr = new Date().toLocaleDateString('en-CA');
           const rawTrips = extractData(tripsRes);
           loadedTrips = rawTrips.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+          if (loadedTrips.length === 0 && rawTrips.length > 0) {
+            loadedTrips = rawTrips;
+          }
           let loadedTours = extractData(toursRes);
           const loadedGuides = extractData(guidesRes);
           loadedPms = extractData(pmRes);
@@ -207,7 +212,11 @@ export default function AddTicketScreen() {
           const cachedHotels = await getCachedFormData('hotels');
 
           const todayDateStr = new Date().toLocaleDateString('en-CA');
-          loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+          const allCached = Array.isArray(cachedTrips) ? cachedTrips : [];
+          loadedTrips = allCached.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+          if (loadedTrips.length === 0 && allCached.length > 0) {
+            loadedTrips = allCached;
+          }
           loadedPms = Array.isArray(cachedPms) ? cachedPms : [];
           setTrips(loadedTrips);
           setTours(Array.isArray(cachedTours) ? cachedTours : []);
@@ -225,7 +234,11 @@ export default function AddTicketScreen() {
         const cachedHotels = await getCachedFormData('hotels');
 
         const todayDateStr = new Date().toLocaleDateString('en-CA');
-        loadedTrips = (Array.isArray(cachedTrips) ? cachedTrips : []).filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+        const allCached = Array.isArray(cachedTrips) ? cachedTrips : [];
+        loadedTrips = allCached.filter(t => t.tripDate && new Date(t.tripDate).toLocaleDateString('en-CA') === todayDateStr);
+        if (loadedTrips.length === 0 && allCached.length > 0) {
+          loadedTrips = allCached;
+        }
         loadedPms = Array.isArray(cachedPms) ? cachedPms : [];
         setTrips(loadedTrips);
         setTours(Array.isArray(cachedTours) ? cachedTours : []);
@@ -252,23 +265,28 @@ export default function AddTicketScreen() {
           );
         } else {
           if (loadedTrips.length > 0) {
-            const now = new Date();
-            // Sort trips by departure time ascending
-            const sortedTrips = [...loadedTrips].sort((a, b) => new Date(a.tripDate) - new Date(b.tripDate));
+            const matchingParamTrip = targetTripId ? loadedTrips.find(t => String(t._id || t.id) === targetTripId) : null;
+            if (matchingParamTrip) {
+              set('trip', matchingParamTrip._id || matchingParamTrip.id);
+            } else {
+              const now = new Date();
+              // Sort trips by departure time ascending
+              const sortedTrips = [...loadedTrips].sort((a, b) => new Date(a.tripDate) - new Date(b.tripDate));
 
-            // Find the latest trip whose departure time has already arrived (tripDate <= now)
-            let activeTrip = null;
-            for (let i = 0; i < sortedTrips.length; i++) {
-              if (new Date(sortedTrips[i].tripDate) <= now) {
-                activeTrip = sortedTrips[i];
-              } else {
-                break;
+              // Find the latest trip whose departure time has already arrived (tripDate <= now)
+              let activeTrip = null;
+              for (let i = 0; i < sortedTrips.length; i++) {
+                if (new Date(sortedTrips[i].tripDate) <= now) {
+                  activeTrip = sortedTrips[i];
+                } else {
+                  break;
+                }
               }
-            }
 
-            // If none has arrived yet (early morning), pick the first upcoming trip
-            const selected = activeTrip || sortedTrips[0];
-            set('trip', selected._id);
+              // If none has arrived yet (early morning), pick the first upcoming trip
+              const selected = activeTrip || sortedTrips[0];
+              set('trip', selected._id || selected.id);
+            }
           }
         }
       }
@@ -278,7 +296,7 @@ export default function AddTicketScreen() {
       setDataLoading(false);
       setCheckingTrips(false);
     }
-  }, [user]);
+  }, [user, targetTripId]);
 
   useEffect(() => {
     loadAndCheck();

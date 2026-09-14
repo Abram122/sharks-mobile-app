@@ -1,11 +1,22 @@
 import React, { useState, useMemo, memo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
 import { radius, typography, shadows, spacing } from '../theme/tokens';
 import { useTheme } from '../context/ThemeContext';
 import {
   Printer, Edit, Anchor, Calendar, Clock, MapPin,
-  Building2, AlertTriangle, CloudOff, ChevronDown, ChevronUp
+  Building2, AlertTriangle, CloudOff, ChevronDown, ChevronUp, Plus
 } from 'lucide-react-native';
+
+const formatNumberSafe = (val) => {
+  const num = Number(val);
+  if (isNaN(num)) return '0';
+  try {
+    return num.toLocaleString();
+  } catch {
+    return String(num);
+  }
+};
 
 const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
   const trip = group?.trip;
@@ -14,12 +25,24 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
   const styles = useMemo(() => createStyles(THEME), [THEME]);
   const [collapsed, setCollapsed] = useState(false);
 
-  const tripDate = trip?.tripDate
-    ? new Date(trip.tripDate).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })
-    : 'تاريخ غير محدد';
+  let tripDate = 'تاريخ غير محدد';
+  if (trip?.tripDate) {
+    try {
+      const d = new Date(trip.tripDate);
+      if (!isNaN(d.getTime())) {
+        tripDate = d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+    } catch {
+      try {
+        tripDate = new Date(trip.tripDate).toISOString().split('T')[0];
+      } catch {
+        tripDate = 'تاريخ غير محدد';
+      }
+    }
+  }
 
   const safeTickets = Array.isArray(tickets) ? tickets : [];
-  const totalInEGP = safeTickets.reduce((s, t) => s + (t.priceInEGP || 0), 0);
+  const totalInEGP = safeTickets.reduce((s, t) => s + (Number(t.priceInEGP) || 0), 0);
 
   const totalPhotoBooks = safeTickets.reduce((sum, t) => {
     const isEnabled = t.photoBook || t.deliveryMethods?.photoBook?.enabled;
@@ -71,7 +94,7 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
                 <Text style={styles.ticketCount}>{safeTickets.length} تذكرة</Text>
               </View>
               {totalInEGP > 0 && (
-                <Text style={styles.total}>EGP {totalInEGP.toLocaleString()}</Text>
+                <Text style={styles.total}>EGP {formatNumberSafe(totalInEGP)}</Text>
               )}
             </View>
             {collapsed ? (
@@ -88,19 +111,41 @@ const TripGroup = memo(function TripGroup({ group, onEdit, onPrint }) {
         <View>
           {safeTickets.length === 0 ? (
             <View style={{ padding: spacing.xl, alignItems: 'center', backgroundColor: THEME.bg }}>
-              <Text style={{ color: THEME.textMuted, fontSize: typography.sm }}>لا توجد تذاكر لهذه الرحلة</Text>
+              <Text style={{ color: THEME.textMuted, fontSize: typography.sm, marginBottom: 12 }}>لا توجد تذاكر لهذه الرحلة</Text>
+              {(trip?._id || trip?.id) && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => router.push({ pathname: '/tickets/add', params: { tripId: trip._id || trip.id } })}
+                  style={styles.addTicketBtn}
+                >
+                  <Plus size={16} color="#fff" />
+                  <Text style={styles.addTicketBtnText}>إضافة تذكرة لهذه الرحلة</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : (
-            safeTickets.map((ticket, idx) => (
-              <TicketRow
-                key={ticket._id || ticket.serialNumber || idx}
-                ticket={ticket}
-                onEdit={onEdit}
-                onPrint={onPrint}
-                THEME={THEME}
-                styles={styles}
-              />
-            ))
+            <View>
+              {safeTickets.map((ticket, idx) => (
+                <TicketRow
+                  key={ticket._id || ticket.serialNumber || idx}
+                  ticket={ticket}
+                  onEdit={onEdit}
+                  onPrint={onPrint}
+                  THEME={THEME}
+                  styles={styles}
+                />
+              ))}
+              {(trip?._id || trip?.id) && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => router.push({ pathname: '/tickets/add', params: { tripId: trip._id || trip.id } })}
+                  style={styles.addTicketRowBtn}
+                >
+                  <Plus size={15} color={THEME.primary} />
+                  <Text style={styles.addTicketRowBtnText}>إضافة تذكرة لهذه الرحلة</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           )}
         </View>
       )}
@@ -155,7 +200,7 @@ const TicketRow = memo(function TicketRow({ ticket, onEdit, onPrint, THEME, styl
         <View style={styles.ticketRight}>
           <Text style={styles.price}>{ticket.currency || 'USD'} {ticket.price || 0}</Text>
           {ticket.priceInEGP > 0 && (
-            <Text style={styles.egp}>EGP {(ticket.priceInEGP || 0).toLocaleString()}</Text>
+            <Text style={styles.egp}>EGP {formatNumberSafe(ticket.priceInEGP)}</Text>
           )}
           {ticket.paid !== undefined && (
             <Text style={styles.paid}>دفع: {ticket.paid || 0}</Text>
@@ -247,4 +292,34 @@ const createStyles = (THEME) => StyleSheet.create({
   },
   editBtn: { borderLeftWidth: 1, borderLeftColor: THEME.border },
   actionText: { fontSize: typography.sm, fontWeight: '600', color: THEME.textMuted },
+
+  addTicketBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: THEME.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: radius.md,
+  },
+  addTicketBtnText: {
+    color: '#fff',
+    fontWeight: '800',
+    fontSize: typography.sm,
+  },
+  addTicketRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    backgroundColor: THEME.bg,
+    borderTopWidth: 1,
+    borderTopColor: THEME.border,
+  },
+  addTicketRowBtnText: {
+    color: THEME.primary,
+    fontWeight: '700',
+    fontSize: typography.sm,
+  },
 });

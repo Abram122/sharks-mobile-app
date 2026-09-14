@@ -12,6 +12,7 @@ import OfflineSyncBar from './OfflineSyncBar';
 import PrinterModal from './PrinterModal';
 import TripGroup from './TripGroup';
 import { SkeletonCard } from './SkeletonLoader';
+import ErrorBoundary from './ErrorBoundary';
 import { Plus, FileText, AlertCircle } from 'lucide-react-native';
 
 /**
@@ -201,12 +202,14 @@ function PhotographerHomeView({
             windowSize={5}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[THEME.primary]} />}
             renderItem={({ item }) => (
-              <TripGroup
-                group={item}
-                THEME={THEME}
-                onEdit={handleEdit}
-                onPrint={onPrint}
-              />
+              <ErrorBoundary THEME={THEME} title="تعذر عرض بيانات هذه الرحلة">
+                <TripGroup
+                  group={item}
+                  THEME={THEME}
+                  onEdit={handleEdit}
+                  onPrint={onPrint}
+                />
+              </ErrorBoundary>
             )}
           />
         )}

@@ -15,6 +15,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import SuperAdminDashboardView from '../../src/components/SuperAdminDashboardView';
 import PhotographerHomeView from '../../src/components/PhotographerHomeView';
 import DeliveriesDashboard from './deliveries';
+import ErrorBoundary from '../../src/components/ErrorBoundary';
 
 // ── Super Admin Dashboard ──────────────────────────────────────────────────────
 function SuperAdminScreen({ THEME }) {
@@ -162,7 +163,10 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
       try {
         const today = new Date().toLocaleDateString('en-CA');
         const [res, tripsRes] = await Promise.all([
-          ticketService.getAll({ deliveryDate: today }),
+          ticketService.getAll({ deliveryDate: today }).catch(err => {
+            console.warn('[Today] ticketService.getAll error:', err.message);
+            return { data: { success: false, data: [] } };
+          }),
           tripService.getToday(today).catch(() => ({ data: { data: [] } }))
         ]);
 
@@ -298,13 +302,30 @@ export default function TodayTickets() {
   const { THEME } = useTheme();
   const { user, isSuperAdmin, isDelivery } = useAuth();
 
+  // If not authenticated (or logging out), render nothing while redirecting to /login
+  if (!user) {
+    return null;
+  }
+
   if (isSuperAdmin) {
-    return <SuperAdminScreen THEME={THEME} />;
+    return (
+      <ErrorBoundary THEME={THEME} title="لوحة تحكم الإدارة غير متاحة مؤقتاً">
+        <SuperAdminScreen THEME={THEME} />
+      </ErrorBoundary>
+    );
   }
 
   if (isDelivery) {
-    return <DeliveriesDashboard />;
+    return (
+      <ErrorBoundary THEME={THEME} title="جدول التسليمات غير متاح مؤقتاً">
+        <DeliveriesDashboard />
+      </ErrorBoundary>
+    );
   }
 
-  return <PhotographerScreen THEME={THEME} user={user} isDelivery={isDelivery} />;
+  return (
+    <ErrorBoundary THEME={THEME} title="جدول تذاكر اليوم غير متاح مؤقتاً">
+      <PhotographerScreen THEME={THEME} user={user} isDelivery={isDelivery} />
+    </ErrorBoundary>
+  );
 }

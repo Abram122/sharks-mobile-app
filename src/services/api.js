@@ -78,9 +78,12 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
+      let storedRefreshToken = null;
+      let storedDeviceToken = null;
+
       try {
-        const storedRefreshToken = await getItem('refreshToken');
-        const storedDeviceToken = await getItem('deviceToken');
+        storedRefreshToken = await getItem('refreshToken');
+        storedDeviceToken = await getItem('deviceToken');
 
         let newAccessToken = null;
 

@@ -13,6 +13,7 @@ import PremiumLoadingScreen from '../src/components/PremiumLoadingScreen';
 import PremiumUpdateModal from '../src/components/PremiumUpdateModal';
 import { FontSizeProvider } from '../src/context/FontSizeContext';
 import { notificationHistoryService } from '../src/components/NotificationCenterModal';
+import ErrorBoundary from '../src/components/ErrorBoundary';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PermissionsAndroid, Platform, I18nManager } from 'react-native';
@@ -249,7 +250,9 @@ export default function RootLayout() {
         <FontSizeProvider>
           <AuthProvider>
             <StatusBar hidden={true} style="auto" />
-            <RootLayoutInner />
+            <ErrorBoundary>
+              <RootLayoutInner />
+            </ErrorBoundary>
           </AuthProvider>
         </FontSizeProvider>
       </ThemeProvider>
