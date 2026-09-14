@@ -298,7 +298,7 @@ export default function DrawerMenu() {
                   {/* Version and Update Info */}
                   <View style={{ paddingVertical: spacing.md, marginTop: spacing.md, borderTopWidth: 1, borderTopColor: THEME.border, alignItems: 'center' }}>
                     <Text style={{ fontSize: 11, color: THEME.textMuted, fontWeight: '700' }}>
-                      Version 3.0.8
+                      Version 3.0.9
                     </Text>
                     {Updates.updateId ? (
                       <Text style={{ fontSize: 9, color: THEME.textMuted, opacity: 0.8, marginTop: 2, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>

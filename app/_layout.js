@@ -28,7 +28,7 @@ function RootLayoutInner() {
   const notifSub = useRef(null);
   const responseSub = useRef(null);
 
-  const appVersion = '3.0.8';
+  const appVersion = '3.0.9';
 
   const [otaState, setOtaState] = useState('idle'); // 'idle' | 'downloading' | 'ready'
   const [otaProgress, setOtaProgress] = useState(null);
