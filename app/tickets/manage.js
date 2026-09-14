@@ -437,6 +437,10 @@ export default function ManageTicketsScreen() {
 
   const isAdvancedFiltered = selectedTour || selectedPaymentMethod || selectedSupplier || selectedPhotographer || minAmount || maxAmount;
 
+  if (!user) {
+    return null;
+  }
+
   if (!isSuperAdmin) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: THEME.background }]} edges={['top']}>

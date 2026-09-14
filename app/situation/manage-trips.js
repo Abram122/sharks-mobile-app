@@ -300,6 +300,10 @@ export default function ManageTripsScreen() {
     }
   };
 
+  if (!user) {
+    return null;
+  }
+
   if (!isSuperAdmin) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: THEME.background }]} edges={['top']}>

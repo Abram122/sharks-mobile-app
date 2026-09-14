@@ -28,7 +28,7 @@ const EMPTY_TRIP = {
 };
 
 export default function AddTripScreen() {
-  const { isSuperAdmin } = useAuth();
+  const { isSuperAdmin, user } = useAuth();
   const { THEME } = useTheme();
 
   const [loading, setLoading] = useState(false);
@@ -202,6 +202,10 @@ export default function AddTripScreen() {
       setSubmitting(false);
     }
   };
+
+  if (!user) {
+    return null;
+  }
 
   if (!isSuperAdmin) {
     return (
