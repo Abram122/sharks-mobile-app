@@ -189,6 +189,7 @@ function RootLayoutInner() {
   return (
     <>
       <Stack
+        key={user ? `auth_${userRole || user.role || 'user'}_${user._id || user.id || ''}` : 'guest'}
         screenOptions={{
           headerShown: false,
           headerStyle: { backgroundColor: THEME.surface },

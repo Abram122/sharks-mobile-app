@@ -142,10 +142,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout(true);
+    await authService.logout(false);
     await clearOfflineStorage();
     await smartCache.clearAll();
-    setIsKioskMode(false);
+    const deviceToken = await authService.getStoredDeviceToken();
+    setIsKioskMode(!!deviceToken);
     setUser(null);
   }, []);
 

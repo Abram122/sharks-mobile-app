@@ -72,6 +72,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      key={isSuperAdmin ? 'admin_tabs' : (isDelivery ? 'delivery_tabs' : 'photographer_tabs')}
       tabBar={isSuperAdmin ? (props) => <SuperAdminTabBar THEME={THEME} {...props} /> : undefined}
       screenOptions={{
         tabBarStyle: [styles.tabBar, { backgroundColor: THEME.surface, borderTopColor: THEME.border }],
