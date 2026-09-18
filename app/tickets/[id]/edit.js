@@ -509,14 +509,15 @@ export default function EditTicketScreen() {
                   label="Private Address" 
                   checked={form.isPrivateAddress} 
                   onPress={() => {
-                    const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === form.paymentMethod);
-                    const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                    const price = parseFloat(form.price) || 0;
+                    const paid = parseFloat(form.paid) || 0;
+                    const hasNoRest = (price - paid) <= 0;
                     setForm(f => ({ 
                       ...f, 
                       isPrivateAddress: !f.isPrivateAddress, 
                       hotel: '', 
                       deliveryLocation: '', 
-                      deliveryTime: isCash ? '23:30' : '' 
+                      deliveryTime: hasNoRest ? '23:30' : '' 
                     }));
                   }} 
                 />
@@ -534,20 +535,21 @@ export default function EditTicketScreen() {
                   value={form.hotel} 
                   onSelect={(v) => {
                     const h = hotels.find(x => x.name === v);
-                    const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === form.paymentMethod);
-                    const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                    const price = parseFloat(form.price) || 0;
+                    const paid = parseFloat(form.paid) || 0;
+                    const hasNoRest = (price - paid) <= 0;
                     setForm(f => ({ 
                       ...f, 
                       hotel: v, 
                       deliveryLocation: h?.defaultLocation || f.deliveryLocation, 
-                      deliveryTime: isCash ? '23:30' : (h?.defaultTime || f.deliveryTime) 
+                      deliveryTime: hasNoRest ? '23:30' : (h?.defaultTime || f.deliveryTime) 
                     }));
                     setErrors(prev => ({ ...prev, hotel: undefined }));
                   }} 
-                  options={(Array.isArray(hotels) ? hotels : []).map(h => ({ value: h.name, label: h.name }))}
-                  placeholder="Enter hotel name"
-                  icon={Building}
-                  error={errors.hotel}
+                  options={(Array.isArray(hotels) ? hotels : []).map(h => ({ value: h.name, label: h.name }))} 
+                  placeholder="Enter hotel name" 
+                  icon={Building} 
+                  error={errors.hotel} 
                 />
               )}
             </View>
@@ -628,13 +630,14 @@ export default function EditTicketScreen() {
               <DarkSelect 
                 value={form.paymentMethod} 
                 onSelect={v => {
-                  const selectedPm = (Array.isArray(paymentMethods) ? paymentMethods : []).find(p => p._id === v);
-                  const isCash = (selectedPm?.name || '').toLowerCase() === 'cash';
+                  const price = parseFloat(form.price) || 0;
+                  const paid = parseFloat(form.paid) || 0;
+                  const hasNoRest = (price - paid) <= 0;
                   const selectedHotel = (Array.isArray(hotels) ? hotels : []).find(h => h.name === form.hotel);
                   setForm(f => ({
                     ...f,
                     paymentMethod: v,
-                    deliveryTime: isCash ? '23:30' : (selectedHotel?.defaultTime || '')
+                    deliveryTime: hasNoRest ? '23:30' : (selectedHotel?.defaultTime || '')
                   }));
                   setErrors(prev => ({ ...prev, paymentMethod: undefined }));
                 }} 
@@ -662,12 +665,17 @@ export default function EditTicketScreen() {
               <DarkInput 
                 value={form.price} 
                 onChangeText={v => {
-                  set('price', v);
                   const newPrice = isNaN(parseFloat(v)) ? 0 : parseFloat(v);
                   const currentPaid = isNaN(parseFloat(form.paid)) ? 0 : parseFloat(form.paid);
-                  if (currentPaid > newPrice) {
-                    set('paid', String(newPrice));
-                  }
+                  const finalPaid = currentPaid > newPrice ? newPrice : currentPaid;
+                  const hasNoRest = (newPrice - finalPaid) <= 0;
+                  const selectedHotel = (Array.isArray(hotels) ? hotels : []).find(h => h.name === form.hotel);
+                  setForm(f => ({
+                    ...f,
+                    price: v,
+                    paid: currentPaid > newPrice ? String(newPrice) : f.paid,
+                    deliveryTime: hasNoRest ? '23:30' : (selectedHotel?.defaultTime || (f.isPrivateAddress ? '' : f.deliveryTime))
+                  }));
                 }} 
                 placeholder="Price" icon={DollarSign} keyboardType="decimal-pad" error={errors.price} style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} 
               />
@@ -679,11 +687,14 @@ export default function EditTicketScreen() {
                 onChangeText={v => {
                   const maxPrice = parseFloat(form.price) || 0;
                   const currentPaid = parseFloat(v) || 0;
-                  if (currentPaid > maxPrice) {
-                    set('paid', String(maxPrice));
-                  } else {
-                    set('paid', v);
-                  }
+                  const finalPaid = currentPaid > maxPrice ? maxPrice : (v === '' ? 0 : currentPaid);
+                  const hasNoRest = (maxPrice - finalPaid) <= 0;
+                  const selectedHotel = (Array.isArray(hotels) ? hotels : []).find(h => h.name === form.hotel);
+                  setForm(f => ({
+                    ...f,
+                    paid: currentPaid > maxPrice ? String(maxPrice) : v,
+                    deliveryTime: hasNoRest ? '23:30' : (selectedHotel?.defaultTime || (f.isPrivateAddress ? '' : f.deliveryTime))
+                  }));
                 }} 
                 placeholder="Paid" icon={Check} keyboardType="decimal-pad" style={{ backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 }} 
               />
