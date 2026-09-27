@@ -227,6 +227,16 @@ const translations = {
     delivLoc: "Delivery Location", today: "Today", tomorrow: "Tomorrow",
     emailPrinted: "E-mail tiparit", yes: "Da", no: "Nu"
   },
+  hu: {
+    date: "Date", time: "Time", boat: "Boat", photographer: "Photographer",
+    guest: "Guest", hotel: "Hotel", room: "Room Number", items: "Items", total: "Total", paid: "Paid", remaining: "Remaining",
+    note: "Note", scan: "BEOLVASAS A GALERIAHOZ", validity: "Ervenyes 30 napig",
+    enjoy: "*** ELVEZZE AZ EMLEKEIT! ***", supportProblems: "Problema vagy kerdes eseten:",
+    supportQrLabel: "BEOLVASAS A TAMOGATASHOZ", orWhatsApp: "Vagy WhatsApp & Viber:",
+    noQr: "No QR Code", custPhone: "Telefon", delivTime: "Kezbesitesi ido",
+    delivLoc: "Kezbesitesi hely", today: "Ma", tomorrow: "Holnap",
+    emailPrinted: "E-mail kinyomtatva", yes: "Igen", no: "Nem"
+  },
   ar: {
     date: "التاريخ", time: "الوقت", boat: "المركب", photographer: "المصور",
     guest: "العميل", hotel: "الفندق", room: "رقم الغرفة", items: "الأصناف", total: "الإجمالي", paid: "المدفوع", remaining: "المتبقي",
