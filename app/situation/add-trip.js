@@ -15,7 +15,10 @@ import CustomDateTimePickerModal from '../../src/components/CustomDateTimePicker
 
 import { combineTripDateTime, formatTime12h } from '../../src/utils/dateTimeUtils';
 
-const EMPTY_TRIP = {
+const generateClientTripId = () => `trip_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+const createEmptyTrip = (defaults = {}) => ({
+  clientTripId: generateClientTripId(),
   supplierId: '',
   boatId: '',
   submarineId: '',
@@ -24,8 +27,9 @@ const EMPTY_TRIP = {
   photographers: [],
   leaderId: '',
   tripDate: '',
-  tripTime: ''
-};
+  tripTime: '',
+  ...defaults
+});
 
 export default function AddTripScreen() {
   const { isSuperAdmin, user } = useAuth();
@@ -49,8 +53,8 @@ export default function AddTripScreen() {
   const [suppliers, setSuppliers] = useState([]);
   const [photographers, setPhotographers] = useState([]);
 
-  // Form trips array (support bulk adding)
-  const [trips, setTrips] = useState([{ ...EMPTY_TRIP }]);
+  // Form trips array (support bulk adding with client-side unique idempotency IDs)
+  const [trips, setTrips] = useState([createEmptyTrip()]);
 
   useEffect(() => {
     fetchMetadata();
@@ -133,11 +137,10 @@ export default function AddTripScreen() {
   };
 
   const addTripRow = () => {
-    setTrips([...trips, {
-      ...EMPTY_TRIP,
+    setTrips([...trips, createEmptyTrip({
       tripDate: defaultDate || '',
       tripTime: defaultTime || ''
-    }]);
+    })]);
   };
 
   const removeTripRow = (index) => {
@@ -150,6 +153,7 @@ export default function AddTripScreen() {
     const source = trips[index];
     const clone = {
       ...source,
+      clientTripId: generateClientTripId(), // New unique clientTripId for deliberate duplicates
       photographers: Array.isArray(source.photographers) ? [...source.photographers] : []
     };
     const updated = [...trips];
@@ -177,6 +181,7 @@ export default function AddTripScreen() {
         const finalDateTime = combineTripDateTime(t.tripDate, t.tripTime);
 
         return {
+          clientTripId: t.clientTripId || generateClientTripId(),
           supplierId: t.supplierId,
           boatId: t.boatId || null,
           submarineId: t.submarineId || null,
@@ -191,7 +196,7 @@ export default function AddTripScreen() {
       const response = await tripService.createBulk({ trips: formattedTrips });
       const msg = response?.data?.message || 'تمت إضافة وتحديث الرحلات بنجاح!';
       Alert.alert('نجاح', msg);
-      setTrips([{ ...EMPTY_TRIP }]);
+      setTrips([createEmptyTrip()]);
     } catch (err) {
       const isNetworkError = err.code === 'ECONNABORTED' || err.message?.includes('Network Error') || !err.response;
       const errorMsg = isNetworkError
@@ -279,7 +284,7 @@ export default function AddTripScreen() {
 
           {/* Trip Cards List */}
           {trips.map((trip, idx) => (
-            <View key={idx} style={[styles.tripCardContainer, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
+            <View key={trip.clientTripId || idx} style={[styles.tripCardContainer, { backgroundColor: THEME.surface, borderColor: THEME.border }]}>
               {/* Trip Card Header Badge */}
               <View style={[styles.tripCardHeader, { borderBottomColor: THEME.border }]}>
                 <View style={styles.tripBadgeContainer}>
