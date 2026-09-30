@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -37,6 +37,7 @@ export default function AddTripScreen() {
 
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   // Default Date/Time Auto-fill tools
   const [defaultDate, setDefaultDate] = useState('');
@@ -162,7 +163,7 @@ export default function AddTripScreen() {
   };
 
   const handleSubmit = async () => {
-    if (submitting) return;
+    if (isSubmittingRef.current || submitting) return;
 
     for (let i = 0; i < trips.length; i++) {
       if (!trips[i].supplierId) {
@@ -175,6 +176,7 @@ export default function AddTripScreen() {
       }
     }
 
+    isSubmittingRef.current = true;
     setSubmitting(true);
     try {
       const formattedTrips = trips.map((t) => {
@@ -205,6 +207,7 @@ export default function AddTripScreen() {
       Alert.alert(isNetworkError ? 'تنبيه اتصال' : 'خطأ', errorMsg);
     } finally {
       setSubmitting(false);
+      isSubmittingRef.current = false;
     }
   };
 
@@ -516,6 +519,17 @@ export default function AddTripScreen() {
           )}
         </ScrollView>
       )}
+
+      {/* Blocking Submission Modal Overlay */}
+      <Modal visible={submitting} transparent animationType="fade">
+        <View style={styles.submittingModalOverlay}>
+          <View style={[styles.submittingModalBox, { backgroundColor: THEME.surface }]}>
+            <ActivityIndicator size="large" color={THEME.primary} />
+            <Text style={[styles.submittingModalTitle, { color: THEME.text }]}>جاري حفظ الرحلات...</Text>
+            <Text style={[styles.submittingModalSubtitle, { color: THEME.textMuted }]}>يرجى الانتظار، جاري معالجة وتثبيت الرحلات على السيرفر</Text>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -579,6 +593,12 @@ const styles = StyleSheet.create({
   datePreviewBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.md, padding: 12, justifyContent: 'center' },
   pickerModalFooter: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, padding: spacing.md, borderTopWidth: 1 },
   pickerBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
+
+  // Submitting Blocking Modal
+  submittingModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  submittingModalBox: { width: '100%', maxWidth: 320, borderRadius: radius.lg, padding: 24, alignItems: 'center', ...shadows.lg },
+  submittingModalTitle: { fontSize: typography.base, fontWeight: '800', marginTop: 16, textAlign: 'center' },
+  submittingModalSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 6, textAlign: 'center', lineHeight: 18 },
 });
 
 
