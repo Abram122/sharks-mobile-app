@@ -69,7 +69,7 @@ function PhotographerHomeView({
 
   const handleEdit = useCallback((ticket) => {
     const id = ticket._id || ticket.id;
-    if (!id || String(id).startsWith('offline_')) return;
+    if (!id) return;
     router.push(`/tickets/${id}/edit`);
   }, []);
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Platform, KeyboardAvoidingView, Dimensions, useWindowDimensions, DeviceEventEmitter } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ticketService, tripService, tourService, tourGuideService, paymentMethodService, currencyService, hotelService } from '../../../src/services/services';
-import { addToQueue, updateQueueItem, cacheFormData, getCachedFormData, getCachedTickets, getQueue } from '../../../src/services/offlineStorage';
+import { addToQueue, updateQueueItem, cacheFormData, getCachedFormData, getCachedTickets, setCachedTickets, getQueue } from '../../../src/services/offlineStorage';
 import * as Network from 'expo-network';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
@@ -31,6 +31,7 @@ export default function EditTicketScreen() {
   
   const scrollRef = useRef(null);
   const fieldPositions = useRef({});
+  const isSubmittingRef = useRef(false);
   const [errors, setErrors] = useState({});
 
   const [fetching, setFetching] = useState(true);
@@ -324,6 +325,8 @@ export default function EditTicketScreen() {
   }, [id]);
 
   const handleSubmit = async () => {
+    if (isSubmittingRef.current || loading) return;
+
     // 1. Validate required fields
     const newErrors = {};
     if (!form.trip) newErrors.trip = 'Trip is required';
@@ -393,6 +396,7 @@ export default function EditTicketScreen() {
 
     const payload = {
       ...form,
+      serialNumber: ticket?.serialNumber || form.serialNumber || undefined,
       tripLeader,
       includeEmail: showEmail,
       isPrivateAddress: form.isPrivateAddress,
@@ -409,6 +413,7 @@ export default function EditTicketScreen() {
       guidePercentage: includeGuide && form.guidePercentage ? parseFloat(form.guidePercentage) || 0 : 0,
     };
 
+    isSubmittingRef.current = true;
     setLoading(true);
     try {
       if (isLocalOfflineTicket && offlineQueueId) {
@@ -418,25 +423,64 @@ export default function EditTicketScreen() {
         if (qItem) {
           await updateQueueItem(offlineQueueId, { data: { ...qItem.data, ...payload } });
           showToast('Ticket updated in offline queue!', 'success');
-          DeviceEventEmitter.emit('onTicketSaved');
+          DeviceEventEmitter.emit('tickets-updated');
           setTimeout(() => {
             router.replace('/(tabs)');
           }, 1500);
         } else {
-          throw new Error('Offline ticket not found in queue.');
+          // Fallback: Ticket was already synced to the server while edit was open
+          const cachedTickets = await getCachedTickets();
+          const syncedTicket = cachedTickets.find(x =>
+            (ticket?.serialNumber && x.serialNumber === ticket.serialNumber) ||
+            (x.offlineLocalId && String(x.offlineLocalId) === String(offlineQueueId))
+          );
+          if (syncedTicket?._id) {
+            const online = (await Network.getNetworkStateAsync()).isConnected;
+            if (online) {
+              await ticketService.update(syncedTicket._id, payload);
+              showToast('Ticket updated successfully!', 'success');
+            } else {
+              await addToQueue({ type: 'UPDATE', targetId: syncedTicket._id, data: payload });
+              showToast('Saved offline. Will sync when online.', 'info');
+            }
+            DeviceEventEmitter.emit('tickets-updated');
+            setTimeout(() => {
+              router.replace('/(tabs)');
+            }, 1500);
+          } else {
+            throw new Error('Offline ticket not found in queue.');
+          }
         }
       } else {
         const online = (await Network.getNetworkStateAsync()).isConnected;
         if (online) {
-          await ticketService.update(id, payload);
+          const res = await ticketService.update(id, payload);
           showToast('Ticket updated successfully!', 'success');
+          // Update cached tickets in local storage so cache is immediately fresh
+          try {
+            const cached = await getCachedTickets();
+            const updated = res.data?.data || payload;
+            const updatedList = cached.map(x => String(x._id) === String(id) ? { ...x, ...updated } : x);
+            await setCachedTickets(updatedList);
+          } catch (cacheErr) {
+            console.warn('[EditTicket] Failed to update local cache:', cacheErr.message);
+          }
+          DeviceEventEmitter.emit('tickets-updated');
           setTimeout(() => {
             router.replace('/(tabs)');
           }, 1500);
         } else {
           await addToQueue({ type: 'UPDATE', targetId: id, data: payload });
           showToast('Saved offline. Will sync when online.', 'info');
-          DeviceEventEmitter.emit('onTicketSaved');
+          // Update cached tickets immediately for seamless offline UX
+          try {
+            const cached = await getCachedTickets();
+            const updatedList = cached.map(x => String(x._id) === String(id) ? { ...x, ...payload, _isPendingUpdate: true } : x);
+            await setCachedTickets(updatedList);
+          } catch (cacheErr) {
+            console.warn('[EditTicket] Failed to update local cache:', cacheErr.message);
+          }
+          DeviceEventEmitter.emit('tickets-updated');
           setTimeout(() => {
             router.replace('/(tabs)');
           }, 1500);
@@ -448,6 +492,7 @@ export default function EditTicketScreen() {
       showAlert('Error', errorMsg, 'error');
     } finally {
       setLoading(false);
+      isSubmittingRef.current = false;
     }
   };
 

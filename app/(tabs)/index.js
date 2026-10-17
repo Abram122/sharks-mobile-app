@@ -100,7 +100,14 @@ function PhotographerScreen({ THEME, user, isDelivery }) {
       const tripId = t.trip?._id || t.trip;
       const existingGroup = groupsCopy.find((g) => String(g.trip?._id) === String(tripId));
       if (existingGroup) {
-        existingGroup.tickets.unshift(t);
+        const alreadyExists = existingGroup.tickets.some((st) =>
+          (st.serialNumber && st.serialNumber !== 'OFFLINE' && st.serialNumber === t.serialNumber) ||
+          (st.offlineLocalId && String(st.offlineLocalId) === String(t._id).replace('offline_', '')) ||
+          (String(st._id) === String(t._id))
+        );
+        if (!alreadyExists) {
+          existingGroup.tickets.unshift(t);
+        }
       } else {
         const tripData = cachedTrips.find((ctr) => String(ctr._id) === String(tripId)) || t.trip || { _id: tripId };
         groupsCopy.unshift({ trip: tripData, tickets: [t] });

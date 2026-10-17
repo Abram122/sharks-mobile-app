@@ -32,6 +32,7 @@ export default function AddTicketScreen() {
 
   const scrollRef = useRef(null);
   const fieldPositions = useRef({});
+  const isSubmittingRef = useRef(false);
   const [errors, setErrors] = useState({});
 
   const [loading, setLoading] = useState(false);
@@ -327,6 +328,8 @@ export default function AddTicketScreen() {
   }, [loadAndCheck]);
 
   const handleSubmit = async () => {
+    if (isSubmittingRef.current || loading) return;
+
     // 1. Validate required fields
     const newErrors = {};
     if (!form.trip) newErrors.trip = 'Trip is required';
@@ -431,6 +434,7 @@ export default function AddTicketScreen() {
       guidePercentage: includeGuide && form.guidePercentage ? parseFloat(form.guidePercentage) || 0 : 0,
     };
 
+    isSubmittingRef.current = true;
     setLoading(true);
     try {
       const online = (await Network.getNetworkStateAsync()).isConnected;
@@ -477,6 +481,7 @@ export default function AddTicketScreen() {
       showAlert('Error', errorMsg, 'error');
     } finally {
       setLoading(false);
+      isSubmittingRef.current = false;
     }
   };
 
