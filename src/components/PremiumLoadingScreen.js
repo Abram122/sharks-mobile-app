@@ -22,7 +22,7 @@ const { width, height } = Dimensions.get('window');
 export default function PremiumLoadingScreen({
   title = 'SHARKS SYSTEM',
   subtitle = 'جاري تهيئة النظام والمزامنة الذكية...',
-  version = 'v3.1.1'
+  version = 'v3.1.2'
 }) {
   // Animation refs
   const pulseAnim = useRef(new Animated.Value(1)).current;
