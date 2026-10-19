@@ -1,7 +1,7 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { getCachedTickets, getQueue } from './offlineStorage';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 
 /**
  * Safely exports a JSON file and opens the system share sheet.
@@ -81,18 +81,24 @@ const _saveAndShare = async (backupData, fileName) => {
         dialogTitle: 'تصدير نسخة التذاكر الاحتياطية',
         UTI: 'public.json',
       });
-    } else {
-      Alert.alert(
-        '✅ تم الحفظ',
-        `المشاركة غير متاحة على هذا الجهاز.\nتم حفظ الملف في:\n${fileUri}`
-      );
+      return { success: true, path: fileUri };
     }
   } catch (shareErr) {
-    // Sharing was cancelled or failed — file is still saved locally
-    console.warn('[Backup] Sharing failed (file still saved):', shareErr.message);
+    console.warn('[Backup] Sharing.shareAsync failed, trying Share.share text fallback:', shareErr.message);
+  }
+
+  // Fallback to React Native core Share sheet
+  try {
+    await Share.share({
+      title: 'Sharks Tickets Backup',
+      message: jsonString,
+    });
+    return { success: true, path: fileUri };
+  } catch (textShareErr) {
+    console.warn('[Backup] Share.share text failed:', textShareErr.message);
     Alert.alert(
       '✅ تم الحفظ محلياً',
-      `لم تكتمل المشاركة، لكن الملف محفوظ في:\n${fileUri}`
+      `تم حفظ الملف بنجاح في:\n${fileUri}`
     );
   }
 

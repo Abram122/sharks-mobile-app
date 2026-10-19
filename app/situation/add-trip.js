@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -218,28 +218,50 @@ export default function AddTripScreen() {
 
       const jsonString = JSON.stringify(exportPayload, null, 2);
       const dateStr = new Date().toISOString().slice(0, 10);
-      const fileUri = `${FileSystem.cacheDirectory}sharks_trips_${dateStr}_${Date.now()}.json`;
+      const fileName = `sharks_trips_${dateStr}_${Date.now()}.json`;
 
-      await FileSystem.writeAsStringAsync(fileUri, jsonString, {
-        encoding: FileSystem.EncodingType.UTF8
-      });
+      let fileSaved = false;
+      let targetUri = null;
 
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(fileUri, {
-          mimeType: 'application/json',
-          dialogTitle: 'تصدير بيانات الرحلات (Export JSON)',
-          UTI: 'public.json'
-        });
-      } else {
-        await Share.share({
-          title: 'Sharks Trips Export',
-          message: jsonString
-        });
+      // Try saving to local file system
+      try {
+        const dir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+        if (dir) {
+          targetUri = `${dir}${fileName}`;
+          await FileSystem.writeAsStringAsync(targetUri, jsonString, {
+            encoding: FileSystem.EncodingType?.UTF8 || 'utf8'
+          });
+          fileSaved = true;
+        }
+      } catch (fsErr) {
+        console.warn('[ExportJSON] FileSystem error, falling back to Share sheet:', fsErr);
       }
+
+      // Try native file sharing
+      if (fileSaved && targetUri) {
+        try {
+          const canShare = await Sharing.isAvailableAsync();
+          if (canShare) {
+            await Sharing.shareAsync(targetUri, {
+              mimeType: 'application/json',
+              dialogTitle: 'تصدير بيانات الرحلات (Export JSON)',
+              UTI: 'public.json'
+            });
+            return;
+          }
+        } catch (shareErr) {
+          console.warn('[ExportJSON] Sharing.shareAsync failed, trying Share.share text fallback:', shareErr);
+        }
+      }
+
+      // Fallback: Share raw JSON text via React Native core Share sheet
+      await Share.share({
+        title: 'Sharks Trips Export',
+        message: jsonString
+      });
     } catch (exportErr) {
       console.error('[ExportJSON] Error:', exportErr);
-      Alert.alert('خطأ', 'حدث خطأ أثناء تصدير ملف JSON');
+      Alert.alert('خطأ في التصدير', exportErr?.message || 'حدث خطأ أثناء تصدير ملف JSON');
     }
   };
 

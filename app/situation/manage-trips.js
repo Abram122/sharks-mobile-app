@@ -15,7 +15,7 @@ import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
 
 import ViewShot from 'react-native-view-shot';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import CustomDateTimePickerModal from '../../src/components/CustomDateTimePickerModal';
 import { parseTripDateTime, formatLocalDate, formatLocalTime, combineTripDateTime, formatTripDateTimeDisplay, formatTime12h } from '../../src/utils/dateTimeUtils';
