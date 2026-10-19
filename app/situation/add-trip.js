@@ -301,7 +301,8 @@ export default function AddTripScreen() {
 
       const response = await tripService.createBulk({ trips: formattedTrips });
       const msg = response?.data?.message || 'تمت إضافة وتحديث الرحلات بنجاح!';
-      Alert.alert('نجاح', msg);
+      const isDuplicateOnly = response?.data?.duplicatesSkipped > 0 && response?.data?.createdCount === 0;
+      Alert.alert(isDuplicateOnly ? 'تنبيه تكرار | Duplicate Notice' : 'نجاح | Success', msg);
       setTrips([createEmptyTrip()]);
     } catch (err) {
       const isNetworkError = err.code === 'ECONNABORTED' || err.message?.includes('Network Error') || !err.response;
