@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import {
   boatService, submarineService, speedService,
   marinaService, supplierService, photographerService, tripService
 } from '../../src/services/services';
-import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, X, Copy } from 'lucide-react-native';
+import { Ship, Plus, Trash2, AlertCircle, Calendar, Clock, Anchor, Gauge, Check, Briefcase, MapPin, Camera, Crown, Sparkles, X, Copy, FileDown, Share2 } from 'lucide-react-native';
 import { radius, typography, spacing, shadows } from '../../src/theme/tokens';
 import AppHeader from '../../src/components/AppHeader';
 import SmartSelect from '../../src/components/SmartSelect';
@@ -162,6 +164,85 @@ export default function AddTripScreen() {
     setTrips(updated);
   };
 
+  const handleExportJson = async () => {
+    const filledTrips = trips.filter(
+      (t) =>
+        t.supplierId ||
+        t.boatId ||
+        t.submarineId ||
+        t.speedId ||
+        t.tripDate ||
+        (Array.isArray(t.photographers) && t.photographers.length > 0)
+    );
+
+    if (filledTrips.length === 0) {
+      Alert.alert('تنبيه', 'لا توجد بيانات رحلات لتصديرها. يرجى ملء بيانات رحلة واحدة على الأقل.');
+      return;
+    }
+
+    try {
+      const enrichedTrips = filledTrips.map((t) => {
+        const supplierObj = suppliers.find((s) => (s.id || s._id) === t.supplierId);
+        const boatObj = boats.find((b) => (b.id || b._id) === t.boatId);
+        const subObj = submarines.find((s) => (s.id || s._id) === t.submarineId);
+        const speedObj = speeds.find((s) => (s.id || s._id) === t.speedId);
+        const marinaObj = marinas.find((m) => (m.id || m._id) === t.marinaId);
+        const leaderObj = photographers.find((p) => (p.id || p._id) === t.leaderId);
+
+        return {
+          supplierId: t.supplierId || '',
+          supplierName: supplierObj?.name || '',
+          boatId: t.boatId || '',
+          boatName: boatObj?.name || '',
+          submarineId: t.submarineId || '',
+          submarineName: subObj?.name || '',
+          speedId: t.speedId || '',
+          speedName: speedObj?.name || '',
+          marinaId: t.marinaId || '',
+          marinaName: marinaObj?.name || '',
+          photographers: Array.isArray(t.photographers) ? t.photographers : [],
+          leaderId: t.leaderId || '',
+          leaderName: leaderObj?.nickName || leaderObj?.name || leaderObj?.fullName || '',
+          tripDate: t.tripDate || '',
+          tripTime: t.tripTime || ''
+        };
+      });
+
+      const exportPayload = {
+        source: 'sharks-mobile',
+        version: '1.0',
+        exportedAt: new Date().toISOString(),
+        tripsCount: enrichedTrips.length,
+        trips: enrichedTrips
+      };
+
+      const jsonString = JSON.stringify(exportPayload, null, 2);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const fileUri = `${FileSystem.cacheDirectory}sharks_trips_${dateStr}_${Date.now()}.json`;
+
+      await FileSystem.writeAsStringAsync(fileUri, jsonString, {
+        encoding: FileSystem.EncodingType.UTF8
+      });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'application/json',
+          dialogTitle: 'تصدير بيانات الرحلات (Export JSON)',
+          UTI: 'public.json'
+        });
+      } else {
+        await Share.share({
+          title: 'Sharks Trips Export',
+          message: jsonString
+        });
+      }
+    } catch (exportErr) {
+      console.error('[ExportJSON] Error:', exportErr);
+      Alert.alert('خطأ', 'حدث خطأ أثناء تصدير ملف JSON');
+    }
+  };
+
   const handleSubmit = async () => {
     if (isSubmittingRef.current || submitting) return;
 
@@ -241,10 +322,20 @@ export default function AddTripScreen() {
           {/* Master Date & Time Auto-Fill Bar */}
           <View style={[styles.masterAutoFillCard, { backgroundColor: THEME.surface, borderColor: THEME.primary + '30' }]}>
             <View style={styles.autoFillHeader}>
-              <View style={[styles.autoFillIconBox, { backgroundColor: THEME.primary + '15' }]}>
-                <Sparkles size={18} color={THEME.primary} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                <View style={[styles.autoFillIconBox, { backgroundColor: THEME.primary + '15' }]}>
+                  <Sparkles size={18} color={THEME.primary} />
+                </View>
+                <Text style={[styles.autoFillTitle, { color: THEME.primary }]}>التاريخ والوقت الافتراضي (Auto-Fill)</Text>
               </View>
-              <Text style={[styles.autoFillTitle, { color: THEME.primary }]}>التاريخ والوقت الافتراضي (Auto-Fill)</Text>
+              <TouchableOpacity
+                style={[styles.exportTopBtn, { backgroundColor: THEME.primary + '15', borderColor: THEME.primary + '30' }]}
+                onPress={handleExportJson}
+                activeOpacity={0.7}
+              >
+                <FileDown size={14} color={THEME.primary} />
+                <Text style={[styles.exportTopBtnText, { color: THEME.primary }]}>تصدير JSON</Text>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.autoFillInputsRow}>
@@ -481,6 +572,18 @@ export default function AddTripScreen() {
             )}
           </TouchableOpacity>
 
+          {/* Export JSON Action Button */}
+          <TouchableOpacity
+            style={[styles.exportBottomBtn, { backgroundColor: THEME.surface, borderColor: THEME.primary + '50' }]}
+            onPress={handleExportJson}
+            activeOpacity={0.7}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Share2 size={18} color={THEME.primary} />
+              <Text style={[styles.exportBottomBtnText, { color: THEME.primary }]}>تصدير الرحلات المكتوبة كـ JSON</Text>
+            </View>
+          </TouchableOpacity>
+
           {/* Custom DateTimePicker Handler */}
           {activePicker && (
             <CustomDateTimePickerModal
@@ -599,6 +702,36 @@ const styles = StyleSheet.create({
   submittingModalBox: { width: '100%', maxWidth: 320, borderRadius: radius.lg, padding: 24, alignItems: 'center', ...shadows.lg },
   submittingModalTitle: { fontSize: typography.base, fontWeight: '800', marginTop: 16, textAlign: 'center' },
   submittingModalSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 6, textAlign: 'center', lineHeight: 18 },
+  
+  // Export Buttons
+  exportTopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+  },
+  exportTopBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  exportBottomBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    marginBottom: spacing.xl,
+    ...shadows.sm,
+  },
+  exportBottomBtnText: {
+    fontSize: typography.sm,
+    fontWeight: '800',
+  },
 });
 
 
