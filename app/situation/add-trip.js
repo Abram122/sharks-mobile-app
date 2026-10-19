@@ -190,6 +190,7 @@ export default function AddTripScreen() {
         const leaderObj = photographers.find((p) => (p.id || p._id) === t.leaderId);
 
         return {
+          clientTripId: t.clientTripId || generateClientTripId(),
           supplierId: t.supplierId || '',
           supplierName: supplierObj?.name || '',
           boatId: t.boatId || '',
