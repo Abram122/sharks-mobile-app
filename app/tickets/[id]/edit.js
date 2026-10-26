@@ -415,6 +415,7 @@ export default function EditTicketScreen() {
 
     isSubmittingRef.current = true;
     setLoading(true);
+    let saveSuccessful = false;
     try {
       if (isLocalOfflineTicket && offlineQueueId) {
         // Bug fix: use the updateQueueItem() helper instead of writing AsyncStorage directly
@@ -422,6 +423,7 @@ export default function EditTicketScreen() {
         const qItem = queue.find(x => String(x.id) === String(offlineQueueId));
         if (qItem) {
           await updateQueueItem(offlineQueueId, { data: { ...qItem.data, ...payload } });
+          saveSuccessful = true;
           showToast('Ticket updated in offline queue!', 'success');
           DeviceEventEmitter.emit('tickets-updated');
           setTimeout(() => {
@@ -438,9 +440,11 @@ export default function EditTicketScreen() {
             const online = (await Network.getNetworkStateAsync()).isConnected;
             if (online) {
               await ticketService.update(syncedTicket._id, payload);
+              saveSuccessful = true;
               showToast('Ticket updated successfully!', 'success');
             } else {
               await addToQueue({ type: 'UPDATE', targetId: syncedTicket._id, data: payload });
+              saveSuccessful = true;
               showToast('Saved offline. Will sync when online.', 'info');
             }
             DeviceEventEmitter.emit('tickets-updated');
@@ -455,6 +459,7 @@ export default function EditTicketScreen() {
         const online = (await Network.getNetworkStateAsync()).isConnected;
         if (online) {
           const res = await ticketService.update(id, payload);
+          saveSuccessful = true;
           showToast('Ticket updated successfully!', 'success');
           // Update cached tickets in local storage so cache is immediately fresh
           try {
@@ -471,6 +476,7 @@ export default function EditTicketScreen() {
           }, 1500);
         } else {
           await addToQueue({ type: 'UPDATE', targetId: id, data: payload });
+          saveSuccessful = true;
           showToast('Saved offline. Will sync when online.', 'info');
           // Update cached tickets immediately for seamless offline UX
           try {
@@ -492,7 +498,9 @@ export default function EditTicketScreen() {
       showAlert('Error', errorMsg, 'error');
     } finally {
       setLoading(false);
-      isSubmittingRef.current = false;
+      if (!saveSuccessful) {
+        isSubmittingRef.current = false;
+      }
     }
   };
 

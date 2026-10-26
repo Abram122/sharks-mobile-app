@@ -4,7 +4,8 @@
  * This partitions the namespace, preventing collisions between different tablets offline.
  */
 export const generateSerialNumber = (userId, deviceUuid) => {
-    const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    // Unambiguous Base34 charset (excludes 'O' and 'I' to avoid confusion with '0' and '1')
+    const chars = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     let prefix = '';
 
     const seedStr = [userId, deviceUuid].filter(Boolean).join('_');

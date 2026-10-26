@@ -436,10 +436,12 @@ export default function AddTicketScreen() {
 
     isSubmittingRef.current = true;
     setLoading(true);
+    let saveSuccessful = false;
     try {
       const online = (await Network.getNetworkStateAsync()).isConnected;
       if (online) {
         const res = await ticketService.create(payload);
+        saveSuccessful = true;
         showToast('Ticket added successfully!', 'success');
         DeviceEventEmitter.emit('tickets-updated');
         
@@ -457,6 +459,7 @@ export default function AddTicketScreen() {
         payload.serialNumber = generateSerialNumber(user?._id || user?.id, deviceUuid);
         const localId = await addToQueue({ type: 'CREATE', data: payload });
         payload._id = `offline_${localId}`;
+        saveSuccessful = true;
         showToast('Saved offline. Will sync when online.', 'info');
         DeviceEventEmitter.emit('tickets-updated');
         
@@ -481,7 +484,9 @@ export default function AddTicketScreen() {
       showAlert('Error', errorMsg, 'error');
     } finally {
       setLoading(false);
-      isSubmittingRef.current = false;
+      if (!saveSuccessful) {
+        isSubmittingRef.current = false;
+      }
     }
   };
 
