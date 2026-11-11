@@ -629,14 +629,27 @@ export default function DeliveriesDashboard() {
   const handleToggleGallery = async (galleryId, currentAccess) => {
     setGalleryLoading(true);
     try {
-      await galleryAccessService.toggle(galleryId);
-      // Optimistically flip the accessEnabled flag in local state immediately
+      const res = await galleryAccessService.toggle(galleryId);
+      const updatedTicket = res?.data?.data?.ticket;
+      // Optimistically flip the accessEnabled flag and sync rest status in local state immediately
       setTasks(prev => prev.map(t => {
         if (t.ticket?.gallery?._id?.toString() === galleryId?.toString()) {
           return {
             ...t,
+            ticketInfo: updatedTicket ? {
+              ...(t.ticketInfo || {}),
+              paid: updatedTicket.paid,
+              rest: updatedTicket.rest,
+              restReceived: updatedTicket.restReceived
+            } : t.ticketInfo,
             ticket: {
               ...t.ticket,
+              ...(updatedTicket ? {
+                paid: updatedTicket.paid,
+                rest: updatedTicket.rest,
+                restReceived: updatedTicket.restReceived,
+                restReceivedAt: updatedTicket.restReceivedAt
+              } : {}),
               gallery: {
                 ...t.ticket.gallery,
                 accessEnabled: !currentAccess
@@ -677,6 +690,7 @@ export default function DeliveriesDashboard() {
 
       const hasPhysical = hasPhotoBook || hasBigFrame || hasSmallFrame || mugQty > 0 || printQty > 0 || photoQty > 0 || usbQty > 0 || cdQty > 0;
       if (hasPhysical) return true;
+      if (t.assignedDeliverer || t.pickedBy || t.ticket?.restReceived === true || (t.cashCollected ?? 0) > 0) return true;
       
       return (ti.rest ?? 0) > 0;
     });

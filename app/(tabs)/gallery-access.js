@@ -51,14 +51,23 @@ export default function GalleryAccessScreen() {
   const handleToggle = async (id, currentAccess, serial) => {
     setActionLoading(id);
     try {
-      await galleryAccessService.toggle(id);
+      const res = await galleryAccessService.toggle(id);
+      const updatedTicket = res?.data?.data?.ticket;
       showToast(currentAccess ? `Locked gallery ${serial} 🔒` : `Unlocked gallery ${serial} 🔓`, 'success');
-      // Update local state
+      // Update local state (including rest status if unlocked)
       setGalleries(prev => prev.map(g =>
-        g._id === id ? { ...g, accessEnabled: !currentAccess } : g
+        g._id === id
+          ? {
+              ...g,
+              accessEnabled: !currentAccess,
+              ticket: updatedTicket && g.ticket
+                ? { ...g.ticket, ...updatedTicket }
+                : g.ticket
+            }
+          : g
       ));
     } catch (err) {
-      showToast('Failed to update access', 'error');
+      showToast(err.response?.data?.message || 'Failed to update access', 'error');
     } finally {
       setActionLoading(null);
     }

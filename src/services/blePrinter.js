@@ -505,11 +505,30 @@ const createNativePrinter = () => {
     if (hotelName) append(cmd.textLR(`${t.hotel}:`, hotelName));
     if (ticket.roomNumber) append(cmd.textLR(`${t.room}:`, ticket.roomNumber));
 
-    if (ticket.deliveryTime) {
+    const dm = ticket.deliveryMethods || {};
+    const hasPhysicalDeliverables = Boolean(
+      dm.usb?.enabled ||
+      dm.cd?.enabled ||
+      ticket.photoBook || dm.photoBook?.enabled ||
+      ticket.bigFrame || dm.bigFrame?.enabled ||
+      ticket.smallFrame || dm.smallFrame?.enabled ||
+      dm.mug?.enabled ||
+      dm.print?.enabled
+    );
+    const numPrice = Number(ticket.price) || 0;
+    const numPaid = Number(ticket.paid) || 0;
+    const effectiveRest = ticket.restReceived === true
+      ? 0
+      : (ticket.rest !== undefined && ticket.rest !== null
+        ? Number(ticket.rest)
+        : Math.max(0, numPrice - numPaid));
+    const hideDeliveryInfo = effectiveRest <= 0 && !hasPhysicalDeliverables;
+
+    if (!hideDeliveryInfo && ticket.deliveryTime) {
       const dTime = (ticket.deliveryDate === 'tomorrow' ? `${t.tomorrow} ` : '') + formatTime(ticket.deliveryTime);
       append(cmd.textLR(`${t.delivTime}:`, dTime));
     }
-    if (ticket.deliveryLocation) {
+    if (!hideDeliveryInfo && ticket.deliveryLocation) {
       append(cmd.textLR(`${t.delivLoc}:`, ticket.deliveryLocation));
     }
 
