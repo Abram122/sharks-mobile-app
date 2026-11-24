@@ -37,10 +37,16 @@ const removeItems = async (...keys) => {
   } catch {}
 };
 
-// ─── Request interceptor: attach access token ─────────────────────────────────
+// ─── Request interceptor: attach access token & handle FormData ───────────────
 api.interceptors.request.use(async (config) => {
   const token = await getItem('authToken');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers['Content-Type'] = 'multipart/form-data';
+    if (!config.timeout || config.timeout < 120000) {
+      config.timeout = 120000;
+    }
+  }
   return config;
 });
 

@@ -44,7 +44,9 @@
         "RECEIVE_BOOT_COMPLETED",
         "WAKE_LOCK",
         "VIBRATE",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
       ]
     },
     "ios": {
@@ -53,6 +55,8 @@
       "infoPlist": {
         "NSBluetoothAlwaysUsageDescription": "Used to connect to thermal printers via Bluetooth",
         "NSLocationWhenInUseUsageDescription": "Required for Bluetooth printer discovery on this device",
+        "NSCameraUsageDescription": "Used by delivery staff to take proof-of-delivery photos of delivered items",
+        "NSPhotoLibraryUsageDescription": "Used by delivery staff to attach proof-of-delivery photos of delivered items",
         "UIBackgroundModes": [
           "fetch",
           "remote-notification"
@@ -113,7 +117,14 @@
           }
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to select proof-of-delivery photos",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take proof-of-delivery photos"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

@@ -492,6 +492,7 @@ export default function DeliveriesDashboard() {
   const [activeTab, setActiveTab] = useState(userRole === 'delivery-responsible' ? 'assigned' : 'all');
   const [toast, setToast] = useState({ visible: false, message: '', type: 'success' });
   const [deliveryModal, setDeliveryModal] = useState(null); // full task object
+  const [deliverySubmitting, setDeliverySubmitting] = useState(false);
   const [galleryModal, setGalleryModal] = useState(null);
   const [galleryLoading, setGalleryLoading] = useState(false);
 
@@ -612,16 +613,18 @@ export default function DeliveriesDashboard() {
   };
 
   const handleDeliveryConfirm = async (taskId, data) => {
-    setDeliveryModal(null);
+    setDeliverySubmitting(true);
     setActionLoading(taskId);
     try {
       await taskService.updateDelivery(taskId, data);
       await taskService.complete(taskId);
+      setDeliveryModal(null);
       showToast('Delivery completed! 🎉', 'success');
       await fetchTasks(true);
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to complete delivery', 'error');
     } finally {
+      setDeliverySubmitting(false);
       setActionLoading(null);
     }
   };
@@ -1056,7 +1059,8 @@ export default function DeliveriesDashboard() {
           task={deliveryModal}
           THEME={THEME}
           styles={styles}
-          onClose={() => setDeliveryModal(null)}
+          submitting={deliverySubmitting}
+          onClose={() => !deliverySubmitting && setDeliveryModal(null)}
           onConfirm={handleDeliveryConfirm}
         />
       )}
