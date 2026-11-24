@@ -3,11 +3,19 @@ import {
   View, Text, TextInput, TouchableOpacity, Modal, Image, Alert,
   ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { CheckCircle2, AlertCircle, XCircle, Check, Camera, ImagePlus } from 'lucide-react-native';
 import { radius, spacing } from '../theme/tokens';
 
 const MAX_DELIVERY_PHOTOS = 5;
+
+function getImagePicker() {
+  try {
+    return require('expo-image-picker');
+  } catch {
+    Alert.alert('تحديث التطبيق مطلوب', 'يرجى تثبيت النسخة الجديدة من التطبيق (APK v4.0.0) لتفعيل الكاميرا وإرفاق صور التسليم.');
+    return null;
+  }
+}
 
 function checkHasPhysicalItems(task) {
   const ticket = (task?.ticket && typeof task.ticket === 'object') ? task.ticket : {};
@@ -41,6 +49,8 @@ export function CompletionModal({ task, THEME, styles, onClose, onConfirm, submi
       Alert.alert('الحد الأقصى للصور', `يمكنك إرفاق بحد أقصى ${MAX_DELIVERY_PHOTOS} صور للتسليم.`);
       return;
     }
+    const ImagePicker = getImagePicker();
+    if (!ImagePicker) return;
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
@@ -65,6 +75,8 @@ export function CompletionModal({ task, THEME, styles, onClose, onConfirm, submi
       Alert.alert('الحد الأقصى للصور', `يمكنك إرفاق بحد أقصى ${MAX_DELIVERY_PHOTOS} صور للتسليم.`);
       return;
     }
+    const ImagePicker = getImagePicker();
+    if (!ImagePicker) return;
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
