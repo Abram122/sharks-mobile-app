@@ -283,7 +283,7 @@ export default function LoginScreen() {
           )}
         </View>
 
-        <Text style={styles.footer}>Sharks Group System v3.0 • Secured</Text>
+        <Text style={styles.footer}>Sharks Group System v4.0 • Secured</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

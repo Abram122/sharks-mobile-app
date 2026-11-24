@@ -1,4 +1,4 @@
-import api from './api';
+import api, { uploadFormData } from './api';
 import smartCache, { CACHE_TTL } from './smartCache';
 
 export const ticketService = {
@@ -178,15 +178,14 @@ export const taskService = {
       data.photos.forEach((photo, idx) => {
         const uri = photo.uri;
         const extMatch = uri ? uri.match(/\.([a-zA-Z0-9]+)(\?|$)/) : null;
-        const ext = extMatch ? extMatch[1].toLowerCase() : 'jpg';
-        const name = photo.fileName || photo.name || `delivery_${Date.now()}_${idx + 1}.${ext}`;
+        const rawExt = extMatch ? extMatch[1].toLowerCase() : (photo.mimeType?.includes('png') ? 'png' : 'jpg');
+        const ext = ['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(rawExt) ? rawExt : 'jpg';
+        const baseName = (photo.fileName || photo.name || `delivery_${Date.now()}_${idx + 1}`).replace(/\.[^.]+$/, '');
+        const name = `${baseName}.${ext}`;
         const type = photo.mimeType || (ext === 'png' ? 'image/png' : 'image/jpeg');
         formData.append('photos', { uri, name, type });
       });
-      return api.patch(`/tasks/${id}/update-delivery`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 120000,
-      });
+      return uploadFormData(`/tasks/${id}/update-delivery`, formData, 'PATCH');
     }
     const { photos, ...jsonBody } = data || {};
     return api.patch(`/tasks/${id}/update-delivery`, jsonBody);

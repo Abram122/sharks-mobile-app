@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
   View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl,
-  TouchableOpacity, TextInput, Modal, ScrollView, Platform, Linking
+  TouchableOpacity, TextInput, Modal, ScrollView, Platform, Linking, Alert
 } from 'react-native';
 import { taskService, galleryAccessService, supplierService, photographerService } from '../../src/services/services';
 import { radius, typography, shadows, spacing } from '../../src/theme/tokens';
@@ -619,10 +619,12 @@ export default function DeliveriesDashboard() {
       await taskService.updateDelivery(taskId, data);
       await taskService.complete(taskId);
       setDeliveryModal(null);
-      showToast('Delivery completed! 🎉', 'success');
+      showToast('تم إتمام التوصيل بنجاح! 🎉', 'success');
       await fetchTasks(true);
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to complete delivery', 'error');
+      const errMsg = err?.response?.data?.message || err?.message || 'تعذر إتمام التوصيل، يرجى المحاولة مرة أخرى.';
+      Alert.alert('خطأ في إتمام التوصيل', errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setDeliverySubmitting(false);
       setActionLoading(null);
