@@ -169,13 +169,20 @@ export const taskService = {
   complete: (id) => api.patch(`/tasks/${id}/complete`, {}),
   batchComplete: (taskIds) => api.patch('/tasks/batch-complete', { taskIds }),
   returnToQueue: (id) => api.patch(`/tasks/${id}/return-to-queue`, {}),
-  updateDelivery: (id, data) => {
+  updateDelivery: async (id, data) => {
     if (Array.isArray(data?.photos) && data.photos.length > 0) {
-      const formData = new FormData();
-      if (data.cashCollected !== undefined) formData.append('cashCollected', String(data.cashCollected));
-      if (data.deliveryNotes !== undefined) formData.append('deliveryNotes', String(data.deliveryNotes));
-      if (data.unlockGallery !== undefined) formData.append('unlockGallery', String(data.unlockGallery));
-      data.photos.forEach((photo, idx) => {
+      let lastRes = null;
+      for (let idx = 0; idx < data.photos.length; idx++) {
+        const photo = data.photos[idx];
+        const isLast = idx === data.photos.length - 1;
+        const formData = new FormData();
+        if (isLast) {
+          if (data.cashCollected !== undefined) formData.append('cashCollected', String(data.cashCollected));
+          if (data.deliveryNotes !== undefined) formData.append('deliveryNotes', String(data.deliveryNotes));
+          if (data.unlockGallery !== undefined) formData.append('unlockGallery', String(data.unlockGallery));
+        } else {
+          formData.append('unlockGallery', 'false');
+        }
         const uri = photo.uri;
         const extMatch = uri ? uri.match(/\.([a-zA-Z0-9]+)(\?|$)/) : null;
         const rawExt = extMatch ? extMatch[1].toLowerCase() : (photo.mimeType?.includes('png') ? 'png' : 'jpg');
@@ -184,8 +191,9 @@ export const taskService = {
         const name = `${baseName}.${ext}`;
         const type = photo.mimeType || (ext === 'png' ? 'image/png' : 'image/jpeg');
         formData.append('photos', { uri, name, type });
-      });
-      return uploadFormData(`/tasks/${id}/update-delivery`, formData, 'PATCH');
+        lastRes = await uploadFormData(`/tasks/${id}/update-delivery`, formData, 'PATCH');
+      }
+      return lastRes;
     }
     const { photos, ...jsonBody } = data || {};
     return api.patch(`/tasks/${id}/update-delivery`, jsonBody);

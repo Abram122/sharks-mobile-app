@@ -59,7 +59,7 @@ export function CompletionModal({ task, THEME, styles, onClose, onConfirm, submi
       }
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        quality: 0.75,
+        quality: 0.25,
       });
       if (!result.canceled && Array.isArray(result.assets) && result.assets.length > 0) {
         setPhotos(prev => [...prev, ...result.assets].slice(0, MAX_DELIVERY_PHOTOS));
@@ -87,7 +87,7 @@ export function CompletionModal({ task, THEME, styles, onClose, onConfirm, submi
         mediaTypes: ['images'],
         allowsMultipleSelection: true,
         selectionLimit: remaining,
-        quality: 0.75,
+        quality: 0.25,
       });
       if (!result.canceled && Array.isArray(result.assets) && result.assets.length > 0) {
         setPhotos(prev => [...prev, ...result.assets].slice(0, MAX_DELIVERY_PHOTOS));
