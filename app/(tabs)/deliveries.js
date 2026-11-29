@@ -634,9 +634,11 @@ export default function DeliveriesDashboard() {
   const handleToggleGallery = async (galleryId, currentAccess) => {
     setGalleryLoading(true);
     try {
-      const res = await galleryAccessService.toggle(galleryId);
+      const targetAccess = !currentAccess;
+      const res = await galleryAccessService.toggle(galleryId, targetAccess);
+      const authoritativeAccess = res?.data?.data?.accessEnabled ?? targetAccess;
       const updatedTicket = res?.data?.data?.ticket;
-      // Optimistically flip the accessEnabled flag and sync rest status in local state immediately
+      // Optimistically set the authoritative accessEnabled flag and sync rest status in local state immediately
       setTasks(prev => prev.map(t => {
         if (t.ticket?.gallery?._id?.toString() === galleryId?.toString()) {
           return {
@@ -657,7 +659,7 @@ export default function DeliveriesDashboard() {
               } : {}),
               gallery: {
                 ...t.ticket.gallery,
-                accessEnabled: !currentAccess
+                accessEnabled: authoritativeAccess
               }
             }
           };

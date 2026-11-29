@@ -48,18 +48,19 @@ export default function GalleryAccessScreen() {
     fetchGalleries(true);
   };
 
-  const handleToggle = async (id, currentAccess, serial) => {
+  const executeToggle = async (id, targetAccess, serial) => {
     setActionLoading(id);
     try {
-      const res = await galleryAccessService.toggle(id);
+      const res = await galleryAccessService.toggle(id, targetAccess);
+      const authoritativeAccess = res?.data?.data?.accessEnabled ?? targetAccess;
       const updatedTicket = res?.data?.data?.ticket;
-      showToast(currentAccess ? `Locked gallery ${serial} 🔒` : `Unlocked gallery ${serial} 🔓`, 'success');
+      showToast(authoritativeAccess ? `تم فتح المعرض #${serial} 🔓` : `تم قفل المعرض #${serial} 🔒`, 'success');
       // Update local state (including rest status if unlocked)
       setGalleries(prev => prev.map(g =>
         g._id === id
           ? {
               ...g,
-              accessEnabled: !currentAccess,
+              accessEnabled: authoritativeAccess,
               ticket: updatedTicket && g.ticket
                 ? { ...g.ticket, ...updatedTicket }
                 : g.ticket
@@ -71,6 +72,24 @@ export default function GalleryAccessScreen() {
     } finally {
       setActionLoading(null);
     }
+  };
+
+  const handleToggle = (id, currentAccess, serial) => {
+    const targetAccess = !currentAccess;
+    Alert.alert(
+      targetAccess ? 'تأكيد فتح المعرض' : 'تأكيد قفل المعرض',
+      targetAccess
+        ? `هل أنت متأكد من رغبتك في فتح المعرض للتذكرة #${serial}؟`
+        : `هل أنت متأكد من رغبتك في قفل المعرض للتذكرة #${serial}؟ لن يتمكن العميل من الوصول إلى صوره.`,
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: targetAccess ? 'فتح المعرض' : 'قفل المعرض',
+          style: targetAccess ? 'default' : 'destructive',
+          onPress: () => executeToggle(id, targetAccess, serial),
+        },
+      ]
+    );
   };
 
   const filtered = useMemo(() => {

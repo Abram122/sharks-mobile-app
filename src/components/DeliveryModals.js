@@ -12,7 +12,7 @@ function getImagePicker() {
   try {
     return require('expo-image-picker');
   } catch {
-    Alert.alert('تحديث التطبيق مطلوب', 'يرجى تثبيت النسخة الجديدة من التطبيق (APK v4.0.0) لتفعيل الكاميرا وإرفاق صور التسليم.');
+    Alert.alert('تحديث التطبيق مطلوب', 'يرجى تثبيت النسخة الجديدة من التطبيق (APK v4.1) لتفعيل الكاميرا وإرفاق صور التسليم.');
     return null;
   }
 }

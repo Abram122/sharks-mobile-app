@@ -267,5 +267,6 @@ export const adminTaskService = {
 
 export const galleryAccessService = {
   getAll: (params) => api.get('/gallery-access', { params }),
-  toggle: (id) => api.put(`/gallery-access/${id}/toggle`, {}),
+  toggle: (id, accessEnabled) =>
+    api.put(`/gallery-access/${id}/toggle`, typeof accessEnabled === 'boolean' ? { accessEnabled } : {}),
 };
