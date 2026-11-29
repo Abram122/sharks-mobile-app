@@ -122,14 +122,15 @@ export default function EditTicketScreen() {
   };
   const toggleDelivery = (key) => setForm(f => {
     const currentlyEnabled = f.deliveryMethods[key]?.enabled;
+    const nextEnabled = !currentlyEnabled;
     const isNoQuantityItem = key === 'link' || key === 'video' || key === 'edit' || key === 'photo';
     return {
       ...f,
       deliveryMethods: {
         ...f.deliveryMethods,
         [key]: {
-          enabled: !currentlyEnabled,
-          quantity: !currentlyEnabled && !isNoQuantityItem ? '1' : f.deliveryMethods[key]?.quantity
+          enabled: nextEnabled,
+          quantity: isNoQuantityItem ? '1' : (nextEnabled ? (Number(f.deliveryMethods[key]?.quantity) > 0 ? f.deliveryMethods[key].quantity : '1') : '0')
         }
       }
     };
@@ -276,15 +277,15 @@ export default function EditTicketScreen() {
         const isPhotoEnabled = !!(t.deliveryMethods?.photoOnly?.enabled || t.deliveryMethods?.photo?.enabled || t.numberOfPhotos > 0);
         const mergedDeliveryMethods = {
           link: { enabled: !!t.deliveryMethods?.link?.enabled, quantity: t.deliveryMethods?.link?.quantity || 1 },
-          usb: { enabled: !!t.deliveryMethods?.usb?.enabled, quantity: t.deliveryMethods?.usb?.quantity || 1 },
-          cd: { enabled: !!t.deliveryMethods?.cd?.enabled, quantity: t.deliveryMethods?.cd?.quantity || 1 },
-          smallFrame: { enabled: !!t.deliveryMethods?.smallFrame?.enabled, quantity: t.deliveryMethods?.smallFrame?.quantity || 1 },
-          bigFrame: { enabled: !!t.deliveryMethods?.bigFrame?.enabled, quantity: t.deliveryMethods?.bigFrame?.quantity || 1 },
-          photoBook: { enabled: !!t.deliveryMethods?.photoBook?.enabled, quantity: t.deliveryMethods?.photoBook?.quantity || 1 },
+          usb: { enabled: !!t.deliveryMethods?.usb?.enabled, quantity: t.deliveryMethods?.usb?.enabled ? (t.deliveryMethods.usb.quantity || 1) : 0 },
+          cd: { enabled: !!t.deliveryMethods?.cd?.enabled, quantity: t.deliveryMethods?.cd?.enabled ? (t.deliveryMethods.cd.quantity || 1) : 0 },
+          smallFrame: { enabled: !!(t.smallFrame || t.deliveryMethods?.smallFrame?.enabled), quantity: (t.smallFrame || t.deliveryMethods?.smallFrame?.enabled) ? (t.deliveryMethods?.smallFrame?.quantity || t.smallFrameQuantity || 1) : 0 },
+          bigFrame: { enabled: !!(t.bigFrame || t.deliveryMethods?.bigFrame?.enabled), quantity: (t.bigFrame || t.deliveryMethods?.bigFrame?.enabled) ? (t.deliveryMethods?.bigFrame?.quantity || t.bigFrameQuantity || 1) : 0 },
+          photoBook: { enabled: !!(t.photoBook || t.deliveryMethods?.photoBook?.enabled), quantity: (t.photoBook || t.deliveryMethods?.photoBook?.enabled) ? (t.deliveryMethods?.photoBook?.quantity || t.photoBookQuantity || 1) : 0 },
           photoOnly: { enabled: isPhotoEnabled, quantity: 0 },
           photo: { enabled: isPhotoEnabled, quantity: 0 },
-          print: { enabled: !!t.deliveryMethods?.print?.enabled, quantity: t.deliveryMethods?.print?.quantity || 1 },
-          mug: { enabled: !!t.deliveryMethods?.mug?.enabled, quantity: t.deliveryMethods?.mug?.quantity || 1 },
+          print: { enabled: !!t.deliveryMethods?.print?.enabled, quantity: t.deliveryMethods?.print?.enabled ? (t.deliveryMethods.print.quantity || 1) : 0 },
+          mug: { enabled: !!t.deliveryMethods?.mug?.enabled, quantity: t.deliveryMethods?.mug?.enabled ? (t.deliveryMethods.mug.quantity || 1) : 0 },
           edit: { enabled: !!t.deliveryMethods?.edit?.enabled, quantity: t.deliveryMethods?.edit?.quantity || 1 },
           video: { enabled: !!(t.hasVideo || t.deliveryMethods?.video?.enabled) },
         };
@@ -369,15 +370,15 @@ export default function EditTicketScreen() {
     // Format delivery methods with quantities for Zod validation compatibility
     const isPhotoEnabled = !!(form.deliveryMethods?.photo?.enabled || form.deliveryMethods?.photoOnly?.enabled);
     const formattedDeliveryMethods = {
-      cd: { enabled: !!form.deliveryMethods?.cd?.enabled, quantity: form.deliveryMethods?.cd?.quantity || 0 },
-      usb: { enabled: !!form.deliveryMethods?.usb?.enabled, quantity: form.deliveryMethods?.usb?.quantity || 0 },
+      cd: { enabled: !!form.deliveryMethods?.cd?.enabled, quantity: form.deliveryMethods?.cd?.enabled ? (Number(form.deliveryMethods.cd.quantity) || 1) : 0 },
+      usb: { enabled: !!form.deliveryMethods?.usb?.enabled, quantity: form.deliveryMethods?.usb?.enabled ? (Number(form.deliveryMethods.usb.quantity) || 1) : 0 },
       link: { enabled: !!form.deliveryMethods?.link?.enabled, quantity: form.deliveryMethods?.link?.quantity || 1 },
       edit: { enabled: !!form.deliveryMethods?.edit?.enabled, quantity: form.deliveryMethods?.edit?.quantity || 1 },
-      bigFrame: { enabled: !!form.deliveryMethods?.bigFrame?.enabled, quantity: form.deliveryMethods?.bigFrame?.quantity || 0 },
-      smallFrame: { enabled: !!form.deliveryMethods?.smallFrame?.enabled, quantity: form.deliveryMethods?.smallFrame?.quantity || 0 },
-      photoBook: { enabled: !!form.deliveryMethods?.photoBook?.enabled, quantity: form.deliveryMethods?.photoBook?.quantity || 0 },
-      mug: { enabled: !!form.deliveryMethods?.mug?.enabled, quantity: form.deliveryMethods?.mug?.quantity || 0 },
-      print: { enabled: !!form.deliveryMethods?.print?.enabled, quantity: form.deliveryMethods?.print?.quantity || 0 },
+      bigFrame: { enabled: !!form.deliveryMethods?.bigFrame?.enabled, quantity: form.deliveryMethods?.bigFrame?.enabled ? (Number(form.deliveryMethods.bigFrame.quantity) || 1) : 0 },
+      smallFrame: { enabled: !!form.deliveryMethods?.smallFrame?.enabled, quantity: form.deliveryMethods?.smallFrame?.enabled ? (Number(form.deliveryMethods.smallFrame.quantity) || 1) : 0 },
+      photoBook: { enabled: !!form.deliveryMethods?.photoBook?.enabled, quantity: form.deliveryMethods?.photoBook?.enabled ? (Number(form.deliveryMethods.photoBook.quantity) || 1) : 0 },
+      mug: { enabled: !!form.deliveryMethods?.mug?.enabled, quantity: form.deliveryMethods?.mug?.enabled ? (Number(form.deliveryMethods.mug.quantity) || 1) : 0 },
+      print: { enabled: !!form.deliveryMethods?.print?.enabled, quantity: form.deliveryMethods?.print?.enabled ? (Number(form.deliveryMethods.print.quantity) || 1) : 0 },
       photoOnly: { enabled: isPhotoEnabled, quantity: 0 },
     };
 

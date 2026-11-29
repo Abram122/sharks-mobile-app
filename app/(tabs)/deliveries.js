@@ -105,15 +105,15 @@ const TaskCard = memo(function TaskCard({ task, onAction, actionLoading, THEME, 
   };
 
   // Build delivery item chips
-  const hasPhotoBook = ti.photoBook || dm.photoBook?.enabled || (dm.photoBook?.quantity || 0) > 0;
-  const hasBigFrame  = ti.bigFrame  || dm.bigFrame?.enabled  || (dm.bigFrame?.quantity || 0) > 0;
-  const hasSmallFrame= ti.smallFrame|| dm.smallFrame?.enabled || (dm.smallFrame?.quantity || 0) > 0;
-  const mugQty   = (dm.mug?.enabled   || (dm.mug?.quantity || 0) > 0)   ? (dm.mug.quantity   || 1) : 0;
-  const printQty = (dm.print?.enabled || (dm.print?.quantity || 0) > 0) ? (dm.print.quantity || 1) : 0;
-  const usbQty   = (dm.usb?.enabled   || (dm.usb?.quantity || 0) > 0)   ? (dm.usb.quantity   || 1) : 0;
-  const cdQty    = (dm.cd?.enabled    || (dm.cd?.quantity || 0) > 0)    ? (dm.cd.quantity    || 1) : 0;
-  const photoQty = (dm.photoOnly?.enabled || (dm.photoOnly?.quantity || 0) > 0) ? (dm.photoOnly.quantity || 1) : 0;
-  const linkEnabled = dm.link?.enabled || (dm.link?.quantity || 0) > 0;
+  const hasPhotoBook = Boolean(ti.photoBook || dm.photoBook?.enabled);
+  const hasBigFrame  = Boolean(ti.bigFrame  || dm.bigFrame?.enabled);
+  const hasSmallFrame= Boolean(ti.smallFrame|| dm.smallFrame?.enabled);
+  const mugQty   = dm.mug?.enabled       ? (dm.mug.quantity       || 1) : 0;
+  const printQty = dm.print?.enabled     ? (dm.print.quantity     || 1) : 0;
+  const usbQty   = dm.usb?.enabled       ? (dm.usb.quantity       || 1) : 0;
+  const cdQty    = dm.cd?.enabled        ? (dm.cd.quantity        || 1) : 0;
+  const photoQty = dm.photoOnly?.enabled ? (dm.photoOnly.quantity || 1) : 0;
+  const linkEnabled = Boolean(dm.link?.enabled);
   const photoBookQty  = ti.photoBookQuantity   || dm.photoBook?.quantity  || 1;
   const bigFrameQty   = ti.bigFrameQuantity    || dm.bigFrame?.quantity   || 1;
   const smallFrameQty = ti.smallFrameQuantity  || dm.smallFrame?.quantity || 1;
@@ -686,14 +686,14 @@ export default function DeliveriesDashboard() {
       const ti = t.ticketInfo || {};
       const dm = ti.deliveryMethods || {};
       
-      const hasPhotoBook = ti.photoBook || dm.photoBook?.enabled || (dm.photoBook?.quantity || 0) > 0;
-      const hasBigFrame = ti.bigFrame || dm.bigFrame?.enabled || (dm.bigFrame?.quantity || 0) > 0;
-      const hasSmallFrame = ti.smallFrame || dm.smallFrame?.enabled || (dm.smallFrame?.quantity || 0) > 0;
-      const mugQty = (dm.mug?.enabled || (dm.mug?.quantity || 0) > 0) ? (dm.mug.quantity || 1) : 0;
-      const printQty = (dm.print?.enabled || (dm.print?.quantity || 0) > 0) ? (dm.print.quantity || 1) : 0;
-      const photoQty = (dm.photoOnly?.enabled || (dm.photoOnly?.quantity || 0) > 0) ? (dm.photoOnly.quantity || 1) : 0;
-      const usbQty = (dm.usb?.enabled || (dm.usb?.quantity || 0) > 0) ? (dm.usb.quantity || 1) : 0;
-      const cdQty = (dm.cd?.enabled || (dm.cd?.quantity || 0) > 0) ? (dm.cd.quantity || 1) : 0;
+      const hasPhotoBook = Boolean(ti.photoBook || dm.photoBook?.enabled);
+      const hasBigFrame = Boolean(ti.bigFrame || dm.bigFrame?.enabled);
+      const hasSmallFrame = Boolean(ti.smallFrame || dm.smallFrame?.enabled);
+      const mugQty = dm.mug?.enabled ? (dm.mug.quantity || 1) : 0;
+      const printQty = dm.print?.enabled ? (dm.print.quantity || 1) : 0;
+      const photoQty = dm.photoOnly?.enabled ? (dm.photoOnly.quantity || 1) : 0;
+      const usbQty = dm.usb?.enabled ? (dm.usb.quantity || 1) : 0;
+      const cdQty = dm.cd?.enabled ? (dm.cd.quantity || 1) : 0;
 
       const hasPhysical = hasPhotoBook || hasBigFrame || hasSmallFrame || mugQty > 0 || printQty > 0 || photoQty > 0 || usbQty > 0 || cdQty > 0;
       if (hasPhysical) return true;

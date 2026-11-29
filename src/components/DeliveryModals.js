@@ -22,13 +22,13 @@ function checkHasPhysicalItems(task) {
   const ti = { ...(task?.ticketInfo || {}), ...ticket };
   const dm = ti.deliveryMethods || {};
   return Boolean(
-    ti.photoBook || dm.photoBook?.enabled || (dm.photoBook?.quantity || 0) > 0 ||
-    ti.bigFrame || dm.bigFrame?.enabled || (dm.bigFrame?.quantity || 0) > 0 ||
-    ti.smallFrame || dm.smallFrame?.enabled || (dm.smallFrame?.quantity || 0) > 0 ||
-    dm.mug?.enabled || (dm.mug?.quantity || 0) > 0 ||
-    dm.print?.enabled || (dm.print?.quantity || 0) > 0 ||
-    dm.usb?.enabled || (dm.usb?.quantity || 0) > 0 ||
-    dm.cd?.enabled || (dm.cd?.quantity || 0) > 0
+    ti.photoBook || dm.photoBook?.enabled ||
+    ti.bigFrame || dm.bigFrame?.enabled ||
+    ti.smallFrame || dm.smallFrame?.enabled ||
+    dm.mug?.enabled ||
+    dm.print?.enabled ||
+    dm.usb?.enabled ||
+    dm.cd?.enabled
   );
 }
 

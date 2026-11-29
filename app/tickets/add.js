@@ -117,14 +117,15 @@ export default function AddTicketScreen() {
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const toggleDelivery = (key) => setForm(f => {
     const currentlyEnabled = f.deliveryMethods[key]?.enabled;
+    const nextEnabled = !currentlyEnabled;
     const isNoQuantityItem = key === 'link' || key === 'video' || key === 'edit' || key === 'photo';
     return {
       ...f,
       deliveryMethods: {
         ...f.deliveryMethods,
         [key]: {
-          enabled: !currentlyEnabled,
-          quantity: !currentlyEnabled && !isNoQuantityItem ? '1' : f.deliveryMethods[key]?.quantity
+          enabled: nextEnabled,
+          quantity: isNoQuantityItem ? '1' : (nextEnabled ? (Number(f.deliveryMethods[key]?.quantity) > 0 ? f.deliveryMethods[key].quantity : '1') : '0')
         }
       }
     };
@@ -383,16 +384,16 @@ export default function AddTicketScreen() {
 
     // Format delivery methods with quantities for Zod validation compatibility
     const formattedDeliveryMethods = {
-      cd: { enabled: !!form.deliveryMethods?.cd?.enabled, quantity: form.deliveryMethods?.cd?.quantity || 0 },
-      usb: { enabled: !!form.deliveryMethods?.usb?.enabled, quantity: form.deliveryMethods?.usb?.quantity || 0 },
+      cd: { enabled: !!form.deliveryMethods?.cd?.enabled, quantity: form.deliveryMethods?.cd?.enabled ? (Number(form.deliveryMethods.cd.quantity) || 1) : 0 },
+      usb: { enabled: !!form.deliveryMethods?.usb?.enabled, quantity: form.deliveryMethods?.usb?.enabled ? (Number(form.deliveryMethods.usb.quantity) || 1) : 0 },
       link: { enabled: !!form.deliveryMethods?.link?.enabled, quantity: form.deliveryMethods?.link?.quantity || 1 },
       edit: { enabled: !!form.deliveryMethods?.edit?.enabled, quantity: form.deliveryMethods?.edit?.quantity || 1 },
-      bigFrame: { enabled: !!form.deliveryMethods?.bigFrame?.enabled, quantity: form.deliveryMethods?.bigFrame?.quantity || 0 },
-      smallFrame: { enabled: !!form.deliveryMethods?.smallFrame?.enabled, quantity: form.deliveryMethods?.smallFrame?.quantity || 0 },
-      photoBook: { enabled: !!form.deliveryMethods?.photoBook?.enabled, quantity: form.deliveryMethods?.photoBook?.quantity || 0 },
-      mug: { enabled: !!form.deliveryMethods?.mug?.enabled, quantity: form.deliveryMethods?.mug?.quantity || 0 },
-      print: { enabled: !!form.deliveryMethods?.print?.enabled, quantity: form.deliveryMethods?.print?.quantity || 0 },
-      photoOnly: { enabled: !!form.deliveryMethods?.photo?.enabled, quantity: form.deliveryMethods?.photo?.quantity || 0 },
+      bigFrame: { enabled: !!form.deliveryMethods?.bigFrame?.enabled, quantity: form.deliveryMethods?.bigFrame?.enabled ? (Number(form.deliveryMethods.bigFrame.quantity) || 1) : 0 },
+      smallFrame: { enabled: !!form.deliveryMethods?.smallFrame?.enabled, quantity: form.deliveryMethods?.smallFrame?.enabled ? (Number(form.deliveryMethods.smallFrame.quantity) || 1) : 0 },
+      photoBook: { enabled: !!form.deliveryMethods?.photoBook?.enabled, quantity: form.deliveryMethods?.photoBook?.enabled ? (Number(form.deliveryMethods.photoBook.quantity) || 1) : 0 },
+      mug: { enabled: !!form.deliveryMethods?.mug?.enabled, quantity: form.deliveryMethods?.mug?.enabled ? (Number(form.deliveryMethods.mug.quantity) || 1) : 0 },
+      print: { enabled: !!form.deliveryMethods?.print?.enabled, quantity: form.deliveryMethods?.print?.enabled ? (Number(form.deliveryMethods.print.quantity) || 1) : 0 },
+      photoOnly: { enabled: !!form.deliveryMethods?.photo?.enabled, quantity: form.deliveryMethods?.photo?.enabled ? (Number(form.deliveryMethods.photo.quantity) || 0) : 0 },
     };
 
     const hasVideo = !!form.deliveryMethods?.video?.enabled;
